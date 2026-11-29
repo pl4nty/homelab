@@ -25,11 +25,6 @@ apiVersion: v1alpha1
 kind: SecurityProfileConfig
 workloadIsolation: false
 ---
-# enforces NetworkPolicies. Takes effect when the bootstrap manifests are synced (talosctl upgrade-k8s)
-apiVersion: v1alpha1
-kind: KubeFlannelCNIConfig
-kubeNetworkPoliciesEnabled: true
----
 apiVersion: v1alpha1
 kind: FilesystemScrubConfig
 interval: 168h
