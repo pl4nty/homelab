@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       apps: ${{ steps.diff.outputs.apps }}
+      removed: ${{ steps.diff.outputs.removed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,6 +39,8 @@ jobs:
           for app in $(ls -d */ ../kubernetes/cluster-1/apps/*.yaml | grep -v '\.sops\.yaml$' | xargs basename -a -s .yaml | sort -u); do
             git diff --quiet "$BASE...$COMMIT" -- "$app" "../kubernetes/cluster-1/apps/$app.yaml" || echo "$app"
           done | jq -Rnr '"apps=\([inputs])"' >> "$GITHUB_OUTPUT"
+          git diff --name-only --diff-filter=D "$BASE...$COMMIT" -- ../kubernetes/cluster-1/apps/ ':(top,exclude)kubernetes/cluster-1/apps/*.sops.yaml' \
+            | xargs -r basename -a -s .yaml | jq -Rnr '"removed=\([inputs + ".main"] | join(","))"' >> "$GITHUB_OUTPUT"
 
   lint:
     if: github.event.action != 'closed'
@@ -141,9 +144,13 @@ jobs:
             --source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --revision="$TAG@sha1:$COMMIT"
           yq '.. | select(tag == "!!map") | select(has("hostnames")) | "url=https://" + (.hostnames[0] | envsubst)' kubernetes/cluster-1/apps/"$APP".yaml >> "$GITHUB_OUTPUT"
 
-  # every app any push published, since the final diff can drop an app that still has a preview
+  # every app any push published, since the final diff can drop an app that still has a preview.
+  # on main, an app whose manifest was deleted, since the apps ResourceSet deploys every <app>.main tag
   cleanup:
-    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: >-
+      (github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository)
+      || (github.event_name == 'push' && needs.changes.outputs.removed != '')
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -151,7 +158,7 @@ jobs:
       - uses: dataaxiom/ghcr-cleanup-action@d52806a0dc70b430571a37da1fde39733ffd640f # v1.2.2
         with:
           package: homelab/apps
-          delete-tags: '*.${{ env.TAG }}'
+          delete-tags: ${{ github.event_name == 'push' && needs.changes.outputs.removed || format('*.{0}', env.TAG) }}
 
   ci-ok:
     needs: [changes, lint, app]
