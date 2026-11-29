@@ -1,0 +1,78 @@
+# the backends hold credentials and kubernetes-mcp-server is cluster-admin, all without auth of their own,
+# so only the vMCP (which checks OIDC) and the operator reach them
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: toolhive-system
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vmcp
+  namespace: toolhive-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: virtualmcpserver
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: default
+          podSelector:
+            matchLabels:
+              cfargotunnel.com/name: ${CLUSTER_NAME}
+      ports:
+        - port: 4483
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: from-vmcp
+  namespace: toolhive-system
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - kubernetes-mcp-server
+          - mcpserver
+          - mcpremoteproxy
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - virtualmcpserver
+                  - toolhive-operator
+---
+# MCPServer proxies to their StatefulSet backends
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: from-proxy
+  namespace: toolhive-system
+spec:
+  podSelector:
+    matchExpressions:
+      - key: toolhive-basename
+        operator: Exists
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcpserver
