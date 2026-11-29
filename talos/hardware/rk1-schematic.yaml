@@ -13,9 +13,9 @@ customization:
     officialExtensions:
       - ghcr.io/siderolabs/iscsi-tools:v0.2.0@sha256:584e1d106e424d3e17ddd43bddf892b386748f10d11a9fd024a358f0d42c0a2e
       - ghcr.io/siderolabs/nut-client:2.8.5@sha256:075e39d4c837ba07bdd97d7cd9aee444e5fe0d17515ee15dd07851827f117802
-      - ghcr.io/siderolabs/panfrost:20261019-v1.14.6@sha256:8f9ac937767bcc9424335107c20aad474333522a47bee13b3b4ad552558ffbf5
-      - ghcr.io/siderolabs/rockchip-rknn:v1.14.6@sha256:3751f733b864ba7aadfe1194e94f8f964b4498b8207fb3aa7e0a16f4d15879d1
+      - ghcr.io/siderolabs/panfrost:20261019-v1.14.7@sha256:0edf1eb4dc2756c8c19a7d90bc717435a8866d2003126e43c3473e5c312e6b8a
+      - ghcr.io/siderolabs/rockchip-rknn:v1.14.7@sha256:d33f7f278848a7246f6525e36dc10d48729a88076dffc8d07ae1eaa63a8a2ad2
       - ghcr.io/siderolabs/util-linux-tools:2.42.2@sha256:f93f23e96b28e00228cf9a006a15c1648bd5975be989adb1bee6c05c046001a1
       # built for one Talos kernel, so rebuild it with talosVersion. Its digest is in the
       # schematic ID, so a rebuild gets a new installer
-      - ghcr.io/pl4nty/talos-rockchip-mpp:sha-5afd2bfa2795eed79393e8bdb52ea412349e9362@sha256:178adcd8496390ec1575553c518286f2a24e8eb500d731982a78c74152df35a3
+      - ghcr.io/pl4nty/talos-rockchip-mpp:sha-1261b1a524c61f7bf0c7e53d0ebcc420b1f1500e@sha256:5f640eba8cbfcf968276e0cef70faf96f5bb28c757260b654c98a4b23b9a2b69
