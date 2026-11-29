@@ -141,12 +141,3 @@ spec:
         sizeLimit: 512Mi
         globalMounts:
           - path: /dev/shm
-      # MPP uses DMA heaps only when all four of the vendor kernel's exist, and mainline only has system
-      dma-heap:
-        type: hostPath
-        hostPath: /dev/dma_heap/system
-        hostPathType: CharDevice
-        globalMounts:
-          - path: /dev/dma_heap/system-dma32
-          - path: /dev/dma_heap/system-uncached
-          - path: /dev/dma_heap/system-uncached-dma32
