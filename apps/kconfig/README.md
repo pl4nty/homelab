@@ -22,6 +22,6 @@ Search Linux Kconfig symbols and build a `.config` in the browser, across kernel
 
 ```sh
 uv sync && patch .venv/lib/python3.14/site-packages/kconfiglib.py kconfiglib.patch
-.venv/bin/python build.py "$(docker buildx bake -f ../docker-bake.hcl -f docker-bake.hcl --print | jq -r .target.default.args.TREES)" /tmp/work /tmp/data
+.venv/bin/python build.py "$(docker buildx bake -f ../docker-bake.hcl -f docker-bake.hcl --print | jq -r .target.default.args.TREES)" /tmp/data
 KCONFIG_DATA=/tmp/data .venv/bin/python app.py
 ```

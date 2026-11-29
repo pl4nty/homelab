@@ -204,9 +204,8 @@ b.v-n {
   color: var(--error);
 }
 
-.where a {
+.where {
   font-size: 13px;
-  margin-right: 12px;
 }
 
 .help {
@@ -251,6 +250,10 @@ b.v-n {
   align-items: baseline;
   padding: 4px 0;
   border-top: 1px solid var(--lightgray);
+}
+
+.failures .khc:has(> .v-y) {
+  display: none;
 }
 
 .why,
