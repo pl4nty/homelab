@@ -1,0 +1,96 @@
+# hands device nodes to unprivileged pods as extended resources, devic.es/<name>. The RK3588 drivers
+# time-share each device, so count is how many pods on a node can hold it at once.
+# talos/control-plane/rk1.yaml sets their modes and the /dev/rknpu link
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: generic-device-plugin
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app: generic-device-plugin
+  template:
+    metadata:
+      labels:
+        app: generic-device-plugin
+    spec:
+      automountServiceAccountToken: false
+      priorityClassName: system-node-critical
+      tolerations:
+      - operator: Exists
+      containers:
+      - name: generic-device-plugin
+        image: ghcr.io/squat/generic-device-plugin:latest@sha256:6fd8023741b24c0302a97153605ff77f4d55535a4b5a8b0c8502b208e8310525
+        args:
+        - --device
+        - |
+          name: rk-mpp
+          groups:
+            - count: 4
+              paths:
+                - path: /dev/mpp_service
+        - --device
+        - |
+          name: rk-rga
+          groups:
+            - count: 4
+              paths:
+                - path: /dev/rga
+        - --device
+        - |
+          name: dma-heap
+          groups:
+            - count: 4
+              paths:
+                - path: /dev/dma_heap/system
+                - path: /dev/dma_heap/system-dma32
+                - path: /dev/dma_heap/system-uncached
+                - path: /dev/dma_heap/system-uncached-dma32
+        # the RKNN runtime opens the NPU's card node, not its render node
+        - --device
+        - |
+          name: rknpu
+          groups:
+            - count: 4
+              paths:
+                - path: /dev/rknpu
+                  mountPath: /dev/dri/card0
+        - --device
+        - |
+          name: eaton-ups
+          groups:
+            - usb:
+                - vendor: "0463"
+                  product: ffff
+        ports:
+        - name: http
+          containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        - name: device-plugins
+          mountPath: /var/lib/kubelet/device-plugins
+        - name: dev
+          mountPath: /dev
+          readOnly: true
+      volumes:
+      - name: device-plugins
+        hostPath:
+          path: /var/lib/kubelet/device-plugins
+      - name: dev
+        hostPath:
+          path: /dev

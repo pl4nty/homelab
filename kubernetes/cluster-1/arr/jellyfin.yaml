@@ -20,9 +20,8 @@ spec:
             env:
               TZ: ${TIMEZONE}
             securityContext:
-              # RKMPP needs the VPU device nodes and an unmasked /sys/firmware to read
-              # the device tree - privileged is the only way to get both in Kubernetes
-              privileged: true
+              # MPP reads /proc/device-tree/compatible to pick the RK3588 codecs
+              procMount: Unmasked
             probes:
               liveness: &probes
                 enabled: true
@@ -51,12 +50,14 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 4Gi
+                devic.es/rk-mpp: 1
+                devic.es/rk-rga: 1
+                devic.es/dma-heap: 1
         pod:
           annotations:
             instrumentation.opentelemetry.io/inject-dotnet: "true"
-          # RKMPP transcoding needs the RK3588 VPU
-          nodeSelector:
-            kubernetes.io/arch: arm64
+          # Kubernetes only unmasks /proc in a user namespace
+          hostUsers: false
     service:
       app:
         controller: *app
