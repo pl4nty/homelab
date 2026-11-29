@@ -204,6 +204,10 @@ b.v-n {
   color: var(--error);
 }
 
+.status {
+  padding: 16px;
+}
+
 .where {
   font-size: 13px;
 }
@@ -269,7 +273,7 @@ b.v-n {
 }
 
 .trees strong {
-  width: 140px;
+  width: 220px;
 }
 
 .chip {

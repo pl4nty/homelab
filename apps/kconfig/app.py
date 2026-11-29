@@ -6,13 +6,17 @@ import json
 import os
 import pickle
 import re
+import shutil
 import sys
 import tempfile
+import time
+import zlib
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx2
+import kconfiglib
 import kernel_hardening_checker.checks as khc_checks
 import kernel_hardening_checker.cli as khc_cli
 import kernel_hardening_checker.engine as khc
@@ -32,8 +36,40 @@ from kconfiglib import (
 from nicegui import PageArguments, app, ui
 
 DATA = Path(os.environ.get("KCONFIG_DATA", "/data"))
-MANIFEST = json.loads((DATA / "trees.json").read_text())
-TREES = {t["id"]: t for t in MANIFEST["trees"]}
+SOURCES = {
+    "linux": {"name": "Linux", "repo": "https://github.com/gregkh/linux", "arch": "arm64"},
+    "rockchip": {
+        "name": "Rockchip",
+        "repo": "https://github.com/rockchip-linux/kernel",
+        "arch": "arm64",
+        "refs": ["develop-6.12", "develop-6.6", "develop-6.1"],
+    },
+    "spacemit-k3": {
+        "name": "SpacemiT K3",
+        "repo": "https://github.com/spacemit-com/linux",
+        "arch": "riscv",
+        "refs": ["k3/hmp-on-7.3"],
+    },
+    "spacemit-k1": {
+        "name": "SpacemiT K1",
+        "repo": "https://gitee.com/bianbu-linux/linux-6.6",
+        "arch": "riscv",
+        "refs": ["k1-bl-v2.2.y"],
+    },
+}
+RELEASES = "https://www.kernel.org/releases.json"
+SPARSE = ["/Makefile", "**/Kconfig*", "/scripts/", "/arch/*/configs/"]
+SRCARCH = {"i386": "x86", "x86_64": "x86"}
+CROSS = {
+    "arm": "arm-linux-gnueabihf-",
+    "arm64": "aarch64-linux-gnu-",
+    "i386": "x86_64-linux-gnu-",
+    "riscv": "riscv64-linux-gnu-",
+    "x86_64": "x86_64-linux-gnu-",
+}
+KEY = f"{zlib.crc32(Path(kconfiglib.__file__).read_bytes()):08x}"
+WORK = asyncio.Lock()
+REF = re.compile(r"\w[\w./-]*")
 NUMBER = re.compile(r"-?(0x)?[0-9a-f]+", re.IGNORECASE)
 ASSIGNMENT = re.compile(r"^(?:# )?CONFIG_(\w+)[= ](.*)", re.MULTILINE)
 HEADER = "#\n# Automatically generated file; DO NOT EDIT.\n# {}\n#\n"
@@ -43,13 +79,140 @@ KHC = "https://github.com/a13xp0p0v/kernel-hardening-checker"
 sys.setrecursionlimit(10_000)
 
 
+def natural(text):
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", text)]
+
+
 def prompt(sc):
     return next((n.prompt[0] for n in sc.nodes if n.prompt), "")
 
 
+def label(source, ref):
+    return f"{SOURCES[source]['name']} {ref.removeprefix('v')}"
+
+
+def route(source, ref, arch):
+    return f"/{source}/{ref.replace('/', ':')}/{arch}"
+
+
+async def run(*cmd, **kwargs):
+    proc = await asyncio.create_subprocess_exec(
+        *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, **kwargs
+    )
+    try:
+        out = (await asyncio.wait_for(proc.communicate(), 120))[0].decode(errors="replace")
+    finally:
+        if proc.returncode is None:
+            proc.kill()
+    if proc.returncode:
+        raise RuntimeError(out.strip()[-300:])
+    return out
+
+
+def evict():
+    trees = sorted(DATA.glob("*/*/tree.json"), key=lambda p: p.parent.stat().st_mtime)
+    for meta in trees[:-1]:
+        usage = shutil.disk_usage(DATA)
+        if usage.free > usage.total / 5:
+            break
+        shutil.rmtree(meta.parent)
+
+
+async def fetch_tree(repo, ref, path):
+    with tempfile.TemporaryDirectory(dir=DATA, ignore_cleanup_errors=True) as tmp:
+        src = Path(tmp, "src")
+        git = ("git", "-C", src)
+        await run("git", "init", "-q", src)
+        await run(*git, "sparse-checkout", "set", "--no-cone", *SPARSE)
+        await run(*git, "fetch", "-q", "--depth=1", "--filter=blob:none", repo, ref)
+        await run(*git, "checkout", "-q", "FETCH_HEAD")
+        commit = (await run(*git, "rev-parse", "HEAD")).strip()
+        shutil.rmtree(src / ".git")
+        version = re.findall(
+            r"^(?:VERSION|PATCHLEVEL|SUBLEVEL) = (\d+)",
+            (src / "Makefile").read_text(),
+            re.MULTILINE,
+        )
+        Path(tmp, "tree.json").write_text(
+            json.dumps({"commit": commit, "version": ".".join(version)})
+        )
+        shutil.rmtree(path, ignore_errors=True)
+        path.parent.mkdir(exist_ok=True)
+        os.rename(tmp, path)
+    load_tree.cache_clear()
+    evict()
+
+
+async def get_tree(source, ref):
+    path = DATA / source / ref.replace("/", ":")
+    meta = path / "tree.json"
+
+    def stale():
+        if not meta.exists():
+            return True
+        return "refs" in SOURCES[source] and time.time() - meta.stat().st_mtime > 86400
+
+    if stale():
+        async with WORK:
+            if stale():
+                try:
+                    await fetch_tree(SOURCES[source]["repo"], ref, path)
+                except (RuntimeError, TimeoutError):
+                    if not meta.exists():
+                        raise
+                    meta.touch()
+    os.utime(path)
+    dirs = sorted(p.parent.name for p in path.glob("src/arch/*/Kconfig"))
+    return {
+        "source": source,
+        "ref": ref,
+        "name": label(source, ref),
+        "repo": SOURCES[source]["repo"],
+        "path": path,
+        "arches": [a for d in dirs for a in [k for k, v in SRCARCH.items() if v == d] or [d]],
+        **json.loads(meta.read_text()),
+    }
+
+
+def pickled(tree, arch):
+    return tree["path"] / f"{arch}.{KEY}.pickle.gz"
+
+
+async def index(tree, arch):
+    out = pickled(tree, arch)
+    cross = CROSS.get(arch, "")
+    env = {
+        "PATH": os.environ["PATH"],
+        "srctree": str(tree["path"] / "src"),
+        "ARCH": arch,
+        "SRCARCH": SRCARCH.get(arch, arch),
+        "SUBARCH": "x86_64",
+        "HEADER_ARCH": "x86",
+        "KERNELVERSION": tree["version"],
+        "CC": f"{cross}gcc",
+        "LD": f"{cross}ld",
+        "HOSTCC": "gcc",
+        "HOSTCXX": "g++",
+        "RUSTC": "rustc",
+        "BINDGEN": "bindgen",
+        "PAHOLE": "pahole",
+    }
+    if not out.exists():
+        async with WORK:
+            if not out.exists():
+                await run(
+                    sys.executable,
+                    Path(__file__).with_name("index.py"),
+                    out,
+                    tree["path"] / f"{arch}.names",
+                    env=env,
+                    cwd=tempfile.gettempdir(),
+                )
+
+
 @lru_cache(maxsize=4)
-def load_tree(tree_id, arch):
-    kconf = pickle.loads(gzip.decompress((DATA / tree_id / f"{arch}.pickle.gz").read_bytes()))
+def load_tree(path):
+    kconf = pickle.loads(gzip.decompress(path.read_bytes()))
     index = [
         (
             sym.name.lower(),
@@ -103,10 +266,34 @@ async def fetch(url):
     return decode(bytes(data))
 
 
+async def releases():
+    path = DATA / "releases.json"
+    if not path.exists() or time.time() - path.stat().st_mtime > 3600:
+        try:
+            path.write_text(await fetch(RELEASES))
+        except (OSError, ValueError, httpx2.HTTPError):
+            if not path.exists():
+                raise
+            path.touch()
+    return json.loads(path.read_text())
+
+
+async def versions(source):
+    if refs := SOURCES[source].get("refs"):
+        return {ref: ref for ref in refs}
+    return {
+        f"v{r['version']}": f"{r['version']} {r['moniker']}"
+        for r in (await releases())["releases"]
+        if r["moniker"] != "linux-next"
+    }
+
+
 def harden(config, version):
     options = {f"CONFIG_{name}": value for name, value in ASSIGNMENT.findall(config)}
-    arch = next(a for a in khc_cli.SUPPORTED_ARCHS if options.get(f"CONFIG_{a}") == "y")
+    arch = next((a for a in khc_cli.SUPPORTED_ARCHS if options.get(f"CONFIG_{a}") == "y"), None)
     checklist = []
+    if not arch:
+        return checklist
     khc_checks.add_kconfig_checks(checklist, arch)
     khc.populate_with_data(checklist, version, "version")
     khc.populate_with_data(checklist, options, "kconfig")
@@ -154,27 +341,36 @@ def section(title, body):
 
 
 class Session:
-    def __init__(self, tree, arch, config_url):
+    def __init__(self, tree, arch, refs, config_url):
         self.tree = tree
         self.arch = arch
-        self.path = f"/{tree['id']}/{arch}"
-        self.configs = DATA / tree["id"] / arch
+        self.path = route(tree["source"], tree["ref"], arch)
+        self.configs = tree["path"] / "src/arch" / SRCARCH.get(arch, arch) / "configs"
         self.state = app.storage.user.setdefault(self.path, {"base": "", "config": ""})
 
         with ui.row().classes("bar"):
             ui.label("Kconfig").classes("h1")
             ui.select(
-                {t["id"]: t["name"] for t in MANIFEST["trees"]},
-                value=tree["id"],
-                on_change=lambda e: ui.navigate.to(f"/{e.value}/{arch}"),
+                {k: v["name"] for k, v in SOURCES.items()},
+                value=tree["source"],
+                on_change=lambda e: home(e.value),
             )
+            ui.select(
+                {tree["ref"]: tree["ref"].removeprefix("v")} | refs,
+                value=tree["ref"],
+                with_input=True,
+                new_value_mode="add-unique",
+                on_change=lambda e: ui.navigate.to(route(tree["source"], e.value, arch)),
+            ).tooltip("Or type any tag or branch")
             ui.select(
                 tree["arches"],
                 value=arch,
-                on_change=lambda e: ui.navigate.to(f"/{tree['id']}/{e.value}"),
+                on_change=lambda e: ui.navigate.to(route(tree["source"], tree["ref"], e.value)),
             )
             ui.label(f"{tree['version']} · {tree['commit'][:12]}")
-        configs = sorted(os.listdir(self.configs))
+        configs = sorted(
+            str(p.relative_to(self.configs)) for p in self.configs.rglob("*") if p.is_file()
+        )
         with ui.row().classes("bar"):
             ui.select(
                 [c for c in configs if c.endswith("defconfig")],
@@ -212,7 +408,7 @@ class Session:
                 )
 
     def load(self):
-        self.kconf, self.index = load_tree(self.tree["id"], self.arch)
+        self.kconf, self.index = load_tree(pickled(self.tree, self.arch))
         load_text(self.kconf, self.state["config"])
         return self.kconf
 
@@ -364,6 +560,10 @@ class Session:
         ui.label(
             "Search for a symbol, pick a defconfig to start from, then download the .config or defconfig."
         )
+        if self.arch not in CROSS:
+            ui.label(
+                f"This image has no {self.arch} compiler. Symbols that test the compiler use the host GCC."
+            )
 
     def hardening(self):
         self.load()
@@ -371,6 +571,9 @@ class Session:
         fails = sum(not ok(c) for c in checks)
         ui.label("Hardening").classes("h2")
         ui.link(f"kernel-hardening-checker {khc_cli.__version__}", KHC, new_tab=True)
+        if not checks:
+            ui.label(f"No checks for {self.arch}.")
+            return
         with ui.row().classes("items-center"):
             ui.html(
                 f'<span class="badge v-y">{len(checks) - fails} OK</span> <span class="badge v-fail">{fails} FAIL</span>'
@@ -461,34 +664,56 @@ class Session:
             "Hardening",
             [self.check_row(c) for c in self.checks() if f"CONFIG_{sym.name}" in check_names(c)],
         )
-        have = MANIFEST["names"].get(sym.name, [])
+        have = {}
+        for names in DATA.glob("*/*/*.names"):
+            have.setdefault(names.parent, {})[names.stem] = f"\n{sym.name}\n" in names.read_text()
         section(
             "Available in",
             [
-                f'<div class="trees"><strong>{t["name"]}</strong>'
+                f'<div class="trees"><strong>{label(tree.parent.name, tree.name.replace(":", "/"))}</strong>'
                 + "".join(
-                    f'<a class="chip{" here" if t is self.tree and a == self.arch else ""}" href="/{t["id"]}/{a}/{sym.name}">{a}</a>'
-                    if f"{t['id']}/{a}" in have
+                    f'<a class="chip{" here" if tree == self.tree["path"] and a == self.arch else ""}" href="/{tree.relative_to(DATA)}/{a}/{sym.name}">{a}</a>'
+                    if found
                     else f'<span class="chip missing">{a}</span>'
-                    for a in t["arches"]
+                    for a, found in sorted(arches.items())
                 )
                 + "</div>"
-                for t in MANIFEST["trees"]
+                for tree, arches in sorted(have.items(), key=lambda item: natural(str(item[0])))
+                if tree.parent.name in SOURCES
             ],
         )
 
 
-def home(tree_id=""):
-    tree = TREES.get(tree_id, MANIFEST["trees"][0])
-    ui.navigate.to(f"/{tree['id']}/{tree['arches'][0]}")
+async def home(source: str = "linux"):
+    refs = SOURCES[source].get("refs") or [f"v{(await releases())['latest_stable']['version']}"]
+    ui.navigate.to(route(source, refs[0], SOURCES[source]["arch"]))
 
 
-async def shell(tree_id: str, arch: str, args: PageArguments):
-    if arch not in TREES.get(tree_id, {}).get("arches", ()):
-        home(tree_id)
+async def shell(source: str, ref: str, arch: str, args: PageArguments):
+    ref = ref.replace(":", "/")
+    if source not in SOURCES or not REF.fullmatch(ref):
+        await home()
         return
+    if source == "linux" and ref[0].isdigit():
+        ui.navigate.to(route(source, f"v{ref}", arch) + args.remaining_path)
+        return
+    status = ui.label(f"Fetching {label(source, ref)}…").classes("status")
+    try:
+        tree = await get_tree(source, ref)
+        if arch not in tree["arches"]:
+            default = SOURCES[source]["arch"]
+            ui.navigate.to(
+                route(source, ref, default if default in tree["arches"] else tree["arches"][0])
+            )
+            return
+        status.text = f"Indexing {tree['name']} for {arch}…"
+        await index(tree, arch)
+    except (RuntimeError, TimeoutError) as err:
+        status.text = f"Couldn't load {label(source, ref)}: {err or 'timed out'}"
+        return
+    status.delete()
     config_url = args.query_parameters.get("config", "")
-    session = Session(TREES[tree_id], arch, config_url)
+    session = Session(tree, arch, await versions(source), config_url)
     if config_url:
         ui.navigate.history.replace(args.path + args.remaining_path)
         await session.load_url(config_url)
@@ -496,7 +721,7 @@ async def shell(tree_id: str, arch: str, args: PageArguments):
 
 def root():
     ui.dark_mode(None)
-    ui.sub_pages({"/": home, "/{tree_id}/{arch}": shell}, show_404=False)
+    ui.sub_pages({"/": home, "/{source}/{ref}/{arch}": shell}, show_404=False)
 
 
 app.colors(primary="#2e7d32")
