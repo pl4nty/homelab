@@ -23,7 +23,8 @@ Trees are fetched and parsed on demand, and cached in `/data`:
 Limits:
 
 - Parsing runs the shell commands in a tree's Kconfig files, and any repository can be opened, so the pod runs untrusted code. It mounts no service account token and no secrets, but it can reach the cluster network.
-- `$(cc-option)` checks use a real GCC for arm, arm64, riscv and x86. Other architectures use the host GCC, so symbols that test the compiler are approximate there.
+- The toolchain is Clang and LLD for every architecture, as `make LLVM=1`, so `CC_IS_CLANG` is set and options that need GCC are not available. Clang has no backend for alpha, arc, csky, microblaze, nios2, openrisc, parisc, sh and xtensa. Symbols that test the compiler use an x86_64 target there.
+- A kernel that needs a newer Clang than Debian's does not parse.
 - One fetch or parse runs at a time.
 
 ## App

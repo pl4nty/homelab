@@ -7,6 +7,7 @@ import os
 import pickle
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -37,7 +38,7 @@ from nicegui import PageArguments, app, ui
 
 DATA = Path(os.environ.get("KCONFIG_DATA", "/data"))
 SOURCES = {
-    "linux": {"name": "Linux", "repo": "https://github.com/gregkh/linux", "arch": "arm64"},
+    "linux": {"name": "Linux", "repo": "https://github.com/gregkh/linux", "arch": "x86_64"},
     "rockchip": {
         "name": "Rockchip",
         "repo": "https://github.com/rockchip-linux/kernel",
@@ -60,14 +61,23 @@ SOURCES = {
 RELEASES = "https://www.kernel.org/releases.json"
 SPARSE = ["/Makefile", "**/Kconfig*", "/scripts/", "/arch/*/configs/"]
 SRCARCH = {"i386": "x86", "x86_64": "x86"}
-CROSS = {
-    "arm": "arm-linux-gnueabihf-",
-    "arm64": "aarch64-linux-gnu-",
-    "i386": "x86_64-linux-gnu-",
-    "riscv": "riscv64-linux-gnu-",
-    "x86_64": "x86_64-linux-gnu-",
+TARGETS = {
+    "arm": "arm-linux-gnueabi",
+    "arm64": "aarch64-linux-gnu",
+    "hexagon": "hexagon-linux-musl",
+    "i386": "x86_64-linux-gnu",
+    "loongarch": "loongarch64-linux-gnusf",
+    "m68k": "m68k-linux-gnu",
+    "mips": "mipsel-linux-gnu",
+    "powerpc": "powerpc64le-linux-gnu",
+    "riscv": "riscv64-linux-gnu",
+    "s390": "s390x-linux-gnu",
+    "sparc": "sparc64-linux-gnu",
+    "um": "x86_64-linux-gnu",
+    "x86_64": "x86_64-linux-gnu",
 }
-KEY = f"{zlib.crc32(Path(kconfiglib.__file__).read_bytes()):08x}"
+CLANG = subprocess.run(["clang", "--version"], capture_output=True, check=True).stdout
+KEY = f"{zlib.crc32(Path(kconfiglib.__file__).read_bytes() + CLANG):08x}"
 WORK = asyncio.Lock()
 REF = re.compile(r"\w[\w./-]*")
 REPO = re.compile(r"[\w-]+(\.[\w-]+)+(:[\w.-]+)+")
@@ -195,7 +205,6 @@ def pickled(tree, arch):
 
 async def index(tree, arch):
     out = pickled(tree, arch)
-    cross = CROSS.get(arch, "")
     env = {
         "PATH": os.environ["PATH"],
         "srctree": str(tree["path"] / "src"),
@@ -204,10 +213,13 @@ async def index(tree, arch):
         "SUBARCH": "x86_64",
         "HEADER_ARCH": "x86",
         "KERNELVERSION": tree["version"],
-        "CC": f"{cross}gcc",
-        "LD": f"{cross}ld",
-        "HOSTCC": "gcc",
-        "HOSTCXX": "g++",
+        "CC": f"clang --target={TARGETS.get(arch, TARGETS['x86_64'])} -fintegrated-as",
+        "LD": "ld.lld",
+        "AR": "llvm-ar",
+        "NM": "llvm-nm",
+        "OBJCOPY": "llvm-objcopy",
+        "HOSTCC": "clang",
+        "HOSTCXX": "clang++",
         "RUSTC": "rustc",
         "BINDGEN": "bindgen",
         "PAHOLE": "pahole",
@@ -223,6 +235,8 @@ async def index(tree, arch):
                     env=env,
                     cwd=tempfile.gettempdir(),
                 )
+                for old in set(tree["path"].glob(f"{arch}.*.pickle.gz")) - {out}:
+                    old.unlink()
 
 
 @lru_cache(maxsize=4)
@@ -392,7 +406,7 @@ class Session:
         with ui.row().classes("bar"):
             ui.select(
                 [c for c in configs if c.endswith("defconfig")],
-                label="Start from",
+                label="Start from defconfig",
                 on_change=lambda e: self.pick(e, replace=True),
             ).classes("pick")
             ui.select(
@@ -403,16 +417,20 @@ class Session:
             upload = ui.upload(
                 auto_upload=True, max_file_size=MAX_CONFIG, on_upload=self.upload
             ).classes("hidden")
-            ui.button("Load file", on_click=lambda: upload.run_method("pickFiles")).props("outline")
+            ui.button("Upload .config", on_click=lambda: upload.run_method("pickFiles")).props(
+                "outline"
+            )
             url = ui.input(placeholder="or a .config URL", value=config_url).classes("url")
-            ui.button("Load", on_click=lambda: self.load_url(url.value)).props("outline")
+            ui.button("Load URL", on_click=lambda: self.load_url(url.value)).props("outline")
             ui.space()
             ui.button("Hardening", on_click=lambda: ui.navigate.to(f"{self.path}/hardening")).props(
                 "outline"
             )
-            ui.button("Reset", on_click=lambda: self.apply("", "alldefconfig")).props("outline")
-            ui.button("defconfig", on_click=lambda: self.download(False)).props("outline")
-            ui.button(".config", on_click=lambda: self.download(True)).props("unelevated")
+            ui.button("Reset", on_click=lambda: self.apply("", "alldefconfig")).props(
+                "outline"
+            ).tooltip("Discard all changes")
+            ui.button("Download defconfig", on_click=lambda: self.download(False)).props("outline")
+            ui.button("Download .config", on_click=lambda: self.download(True)).props("unelevated")
         with ui.element("main"):
             with ui.element("nav"):
                 self.search = ui.input(
@@ -578,9 +596,9 @@ class Session:
         ui.label(
             "Search for a symbol, pick a defconfig to start from, then download the .config or defconfig."
         )
-        if self.arch not in CROSS:
+        if self.arch not in TARGETS:
             ui.label(
-                f"This image has no {self.arch} compiler. Symbols that test the compiler use the host GCC."
+                f"Clang can't target {self.arch}. Symbols that test the compiler use an x86_64 target."
             )
 
     def hardening(self):

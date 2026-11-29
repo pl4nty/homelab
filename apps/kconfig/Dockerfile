@@ -3,7 +3,7 @@ ARG TARGETARCH
 RUN --mount=type=cache,id=apt-cache-trixie-$TARGETARCH,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,id=apt-lists-trixie-$TARGETARCH,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates git patch gcc gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf gcc-riscv64-linux-gnu gcc-x86-64-linux-gnu
+    ca-certificates git patch clang lld llvm
 ENV UV_LINK_MODE=copy
 WORKDIR /app
 COPY pyproject.toml uv.lock kconfiglib.patch ./
