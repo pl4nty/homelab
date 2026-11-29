@@ -70,6 +70,7 @@ CROSS = {
 KEY = f"{zlib.crc32(Path(kconfiglib.__file__).read_bytes()):08x}"
 WORK = asyncio.Lock()
 REF = re.compile(r"\w[\w./-]*")
+REPO = re.compile(r"[\w-]+(\.[\w-]+)+(:[\w.-]+)+")
 NUMBER = re.compile(r"-?(0x)?[0-9a-f]+", re.IGNORECASE)
 ASSIGNMENT = re.compile(r"^(?:# )?CONFIG_(\w+)[= ](.*)", re.MULTILINE)
 HEADER = "#\n# Automatically generated file; DO NOT EDIT.\n# {}\n#\n"
@@ -87,8 +88,20 @@ def prompt(sc):
     return next((n.prompt[0] for n in sc.nodes if n.prompt), "")
 
 
+def find(source):
+    if REPO.fullmatch(source):
+        path = source.replace(":", "/")
+        return {
+            "name": path.partition("/")[2],
+            "repo": f"https://{path}",
+            "arch": "arm64",
+            "refs": ["HEAD"],
+        }
+    return SOURCES.get(source)
+
+
 def label(source, ref):
-    return f"{SOURCES[source]['name']} {ref.removeprefix('v')}"
+    return f"{find(source)['name']} {ref.removeprefix('v')}"
 
 
 def route(source, ref, arch):
@@ -127,6 +140,8 @@ async def fetch_tree(repo, ref, path):
         await run(*git, "fetch", "-q", "--depth=1", "--filter=blob:none", repo, ref)
         await run(*git, "checkout", "-q", "FETCH_HEAD")
         commit = (await run(*git, "rev-parse", "HEAD")).strip()
+        if not any(src.glob("arch/*/Kconfig")):
+            raise RuntimeError("no arch/*/Kconfig, so not a kernel tree")
         shutil.rmtree(src / ".git")
         version = re.findall(
             r"^(?:VERSION|PATCHLEVEL|SUBLEVEL) = (\d+)",
@@ -150,13 +165,13 @@ async def get_tree(source, ref):
     def stale():
         if not meta.exists():
             return True
-        return "refs" in SOURCES[source] and time.time() - meta.stat().st_mtime > 86400
+        return "refs" in find(source) and time.time() - meta.stat().st_mtime > 86400
 
     if stale():
         async with WORK:
             if stale():
                 try:
-                    await fetch_tree(SOURCES[source]["repo"], ref, path)
+                    await fetch_tree(find(source)["repo"], ref, path)
                 except (RuntimeError, TimeoutError):
                     if not meta.exists():
                         raise
@@ -167,7 +182,7 @@ async def get_tree(source, ref):
         "source": source,
         "ref": ref,
         "name": label(source, ref),
-        "repo": SOURCES[source]["repo"],
+        "repo": find(source)["repo"],
         "path": path,
         "arches": [a for d in dirs for a in [k for k, v in SRCARCH.items() if v == d] or [d]],
         **json.loads(meta.read_text()),
@@ -279,7 +294,7 @@ async def releases():
 
 
 async def versions(source):
-    if refs := SOURCES[source].get("refs"):
+    if refs := find(source).get("refs"):
         return {ref: ref for ref in refs}
     return {
         f"v{r['version']}": f"{r['version']} {r['moniker']}"
@@ -351,10 +366,13 @@ class Session:
         with ui.row().classes("bar"):
             ui.label("Kconfig").classes("h1")
             ui.select(
-                {k: v["name"] for k, v in SOURCES.items()},
+                {k: v["name"] for k, v in SOURCES.items()}
+                | {tree["source"]: find(tree["source"])["name"]},
                 value=tree["source"],
+                with_input=True,
+                new_value_mode="add-unique",
                 on_change=lambda e: home(e.value),
-            )
+            ).tooltip("Or paste an https git repository URL")
             ui.select(
                 {tree["ref"]: tree["ref"].removeprefix("v")} | refs,
                 value=tree["ref"],
@@ -679,19 +697,25 @@ class Session:
                 )
                 + "</div>"
                 for tree, arches in sorted(have.items(), key=lambda item: natural(str(item[0])))
-                if tree.parent.name in SOURCES
+                if find(tree.parent.name)
             ],
         )
 
 
 async def home(source: str = "linux"):
-    refs = SOURCES[source].get("refs") or [f"v{(await releases())['latest_stable']['version']}"]
-    ui.navigate.to(route(source, refs[0], SOURCES[source]["arch"]))
+    source = (
+        source.removeprefix("https://").removesuffix("/").removesuffix(".git").replace("/", ":")
+    )
+    if not find(source):
+        ui.notify(f"{source} is not an https git repository URL", type="negative")
+        return
+    refs = find(source).get("refs") or [f"v{(await releases())['latest_stable']['version']}"]
+    ui.navigate.to(route(source, refs[0], find(source)["arch"]))
 
 
 async def shell(source: str, ref: str, arch: str, args: PageArguments):
     ref = ref.replace(":", "/")
-    if source not in SOURCES or not REF.fullmatch(ref):
+    if not find(source) or not REF.fullmatch(ref):
         await home()
         return
     if source == "linux" and ref[0].isdigit():
@@ -701,15 +725,16 @@ async def shell(source: str, ref: str, arch: str, args: PageArguments):
     try:
         tree = await get_tree(source, ref)
         if arch not in tree["arches"]:
-            default = SOURCES[source]["arch"]
+            default = find(source)["arch"]
             ui.navigate.to(
                 route(source, ref, default if default in tree["arches"] else tree["arches"][0])
             )
             return
         status.text = f"Indexing {tree['name']} for {arch}…"
         await index(tree, arch)
-    except (RuntimeError, TimeoutError) as err:
+    except (OSError, RuntimeError, TimeoutError) as err:
         status.text = f"Couldn't load {label(source, ref)}: {err or 'timed out'}"
+        ui.link("Back to Linux", "/").classes("status")
         return
     status.delete()
     config_url = args.query_parameters.get("config", "")

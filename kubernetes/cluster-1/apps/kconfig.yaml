@@ -13,6 +13,8 @@ spec:
     name: app-template
   values:
     defaultPodOptions:
+      # parsing a tree runs its shell commands, and any repository can be opened
+      automountServiceAccountToken: false
       securityContext:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
@@ -25,6 +27,10 @@ spec:
             image:
               repository: ghcr.io/pl4nty/kconfig
               tag: ${APP_IMAGE_TAG:=}
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
             resources:
               requests:
                 cpu: 10m

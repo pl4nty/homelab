@@ -3,6 +3,7 @@
 Search Linux Kconfig symbols and build a `.config` in the browser, for any kernel version and architecture, and for vendor trees such as [rockchip-linux/kernel](https://github.com/rockchip-linux/kernel) and SpacemiT's K1 ([Bianbu](https://gitee.com/bianbu-linux/linux-6.6)) and K3 ([spacemit-com/linux](https://github.com/spacemit-com/linux)) kernels.
 
 - Pick a current mainline, stable or longterm release, or type any other version, branch or tag. Pick any architecture that the tree has.
+- Paste the https URL of any other kernel git repository to open it.
 - Start from any `*defconfig` in the tree, apply `*.config` fragments, or load your own `.config` (or `config.gz`) from a file or an https URL. `/<repo>/<ref>/<arch>?config=<url>` links load a config on open; GitHub and GitLab file pages are rewritten to their raw URLs.
 - Each symbol shows its value, help, source location, and why it has that value: dependencies, `select`/`imply` sources, defaults and ranges, each evaluated against the current config.
 - "Available in" shows which of the cached trees and architectures define the symbol.
@@ -11,7 +12,7 @@ Search Linux Kconfig symbols and build a `.config` in the browser, for any kerne
 
 ## Trees
 
-`SOURCES` in `app.py` lists the repositories. Linux versions come from [kernel.org's release list](https://www.kernel.org/releases.json), read again every hour, so new releases appear without a deploy. They are fetched from the [gregkh/linux](https://github.com/gregkh/linux) mirror of the stable tree, because git.kernel.org does not serve partial clones. Vendor repositories list their usual branches.
+`SOURCES` in `app.py` names the usual repositories; any other https git URL opens at its default branch. Linux versions come from [kernel.org's release list](https://www.kernel.org/releases.json), read again every hour, so new releases appear without a deploy. They are fetched from the [gregkh/linux](https://github.com/gregkh/linux) mirror of the stable tree, because git.kernel.org does not serve partial clones. Vendor repositories list their usual branches.
 
 Trees are fetched and parsed on demand, and cached in `/data`:
 
@@ -21,7 +22,7 @@ Trees are fetched and parsed on demand, and cached in `/data`:
 
 Limits:
 
-- Parsing runs the shell commands in a tree's Kconfig files, so list only repositories that you trust.
+- Parsing runs the shell commands in a tree's Kconfig files, and any repository can be opened, so the pod runs untrusted code. It mounts no service account token and no secrets, but it can reach the cluster network.
 - `$(cc-option)` checks use a real GCC for arm, arm64, riscv and x86. Other architectures use the host GCC, so symbols that test the compiler are approximate there.
 - One fetch or parse runs at a time.
 
