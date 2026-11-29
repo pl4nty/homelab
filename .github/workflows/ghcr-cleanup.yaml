@@ -1,0 +1,20 @@
+name: ghcr-cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: homelab/apps tags to delete, comma-separated, e.g. foo.main
+        required: true
+
+permissions:
+  packages: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dataaxiom/ghcr-cleanup-action@d52806a0dc70b430571a37da1fde39733ffd640f # v1.2.2
+        with:
+          package: homelab/apps
+          delete-tags: ${{ inputs.tags }}
