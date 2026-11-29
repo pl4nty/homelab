@@ -1,0 +1,35 @@
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServer
+metadata:
+  name: github-events
+  namespace: toolhive-system
+spec:
+  groupRef:
+    name: toolhive
+  telemetryConfigRef:
+    name: toolhive
+  image: ghcr.io/pl4nty/github-events:latest@sha256:0afc39dbddb6802893a813cb8a41dd1c768808744b9a5877a360150613a2493a
+  transport: streamable-http
+  mcpPort: 8080
+  podTemplateSpec:
+    spec:
+      containers:
+        - name: mcp
+          env:
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: toolhive
+                  key: github-authorization
+            - name: GITHUB_QUERY
+              value: is:pr author:pl4nty repo:microsoft/winget-pkgs
+            - name: CLAUDE_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: toolhive
+                  key: claude-webhook-url
+            - name: CLAUDE_WEBHOOK_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: toolhive
+                  key: claude-webhook-token
