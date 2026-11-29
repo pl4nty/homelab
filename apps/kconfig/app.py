@@ -113,7 +113,7 @@ async def run(*cmd, **kwargs):
         *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, **kwargs
     )
     try:
-        out = (await asyncio.wait_for(proc.communicate(), 120))[0].decode(errors="replace")
+        out = (await asyncio.wait_for(proc.communicate(), 300))[0].decode(errors="replace")
     finally:
         if proc.returncode is None:
             proc.kill()
