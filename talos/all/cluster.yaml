@@ -19,6 +19,8 @@ apiVersion: v1alpha1
 kind: SysctlConfig
 params:
   vm.nr_hugepages: "0"
+  # Talos defaults to 0, which stops hostUsers: false pods starting
+  user.max_user_namespaces: "11255"
 ---
 # on by default for new 1.14 clusters. Longhorn needs host iscsiadm, untested inside the sandbox
 apiVersion: v1alpha1

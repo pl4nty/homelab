@@ -39,3 +39,14 @@ name: rga3
 apiVersion: v1alpha1
 kind: KernelModuleConfig
 name: rknpu
+---
+# generic-device-plugin (kubernetes/cluster-1/system/generic-device-plugin.yaml) passes these to pods
+# with hostUsers: false, whose root isn't the owner. The NPU's card number depends on module load
+# order, and only the GPU gets a by-path link
+apiVersion: v1alpha1
+kind: UdevRulesConfig
+rules:
+  - SUBSYSTEM=="dma_heap", MODE="0666"
+  - KERNEL=="mpp_service", MODE="0666"
+  - KERNEL=="rga", MODE="0666"
+  - SUBSYSTEM=="drm", KERNEL=="card*", DEVPATH=="/devices/rknpu/*", SYMLINK+="rknpu", MODE="0666"
