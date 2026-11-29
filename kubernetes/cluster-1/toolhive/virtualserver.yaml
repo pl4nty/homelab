@@ -8,8 +8,30 @@ spec:
     name: toolhive
   telemetryConfigRef:
     name: toolhive
+  replicas: 2
+  sessionStorage:
+    provider: redis
+    address: redis.toolhive-system.svc:6379
+    db: 1
+    passwordRef:
+      name: toolhive-auth
+      key: redis-password
   authServerConfig:
     issuer: https://mcp.${PUBLIC_DOMAIN}
+    signingKeySecretRefs:
+      - name: toolhive-auth
+        key: signing-key
+    hmacSecretRefs:
+      - name: toolhive-auth
+        key: hmac-secret
+    storage:
+      type: redis
+      redis:
+        addr: redis.toolhive-system.svc:6379
+        aclUserConfig:
+          passwordSecretRef:
+            name: toolhive-auth
+            key: redis-password
     upstreamProviders:
       - name: entra
         type: oidc
@@ -59,3 +81,15 @@ spec:
           excludeAll: true
     codeMode:
       enabled: true
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vmcp-toolhive
+  namespace: toolhive-system
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: virtualmcpserver
+      app.kubernetes.io/instance: toolhive
