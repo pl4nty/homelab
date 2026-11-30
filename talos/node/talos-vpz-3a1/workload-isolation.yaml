@@ -1,4 +1,0 @@
-# canary for all/cluster.yaml's workloadIsolation: false, which covers Longhorn's host iscsiadm
-apiVersion: v1alpha1
-kind: SecurityProfileConfig
-workloadIsolation: true
