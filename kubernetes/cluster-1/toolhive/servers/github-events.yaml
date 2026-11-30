@@ -8,7 +8,7 @@ spec:
     name: toolhive
   telemetryConfigRef:
     name: toolhive
-  image: ghcr.io/pl4nty/github-events:latest@sha256:0afc39dbddb6802893a813cb8a41dd1c768808744b9a5877a360150613a2493a
+  image: ghcr.io/pl4nty/github-events:latest@sha256:90f822a1166c8d5aae6108205b19cd3cdca387294eb6949d88fd91de98f5ae60
   transport: streamable-http
   mcpPort: 8080
   podTemplateSpec:
