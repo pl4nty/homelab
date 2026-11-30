@@ -42,11 +42,12 @@ name: rknpu
 ---
 # generic-device-plugin (kubernetes/cluster-1/system/generic-device-plugin.yaml) passes these to pods
 # with hostUsers: false, whose root isn't the owner. The NPU's card number depends on module load
-# order, and only the GPU gets a by-path link
+# order, and only the GPU gets a by-path link. The RKNN runtime checks the card's driver in sysfs, so
+# the link keeps the card's own name
 apiVersion: v1alpha1
 kind: UdevRulesConfig
 rules:
   - SUBSYSTEM=="dma_heap", MODE="0666"
   - KERNEL=="mpp_service", MODE="0666"
   - KERNEL=="rga", MODE="0666"
-  - SUBSYSTEM=="drm", KERNEL=="card*", DEVPATH=="/devices/rknpu/*", SYMLINK+="rknpu", MODE="0666"
+  - SUBSYSTEM=="drm", KERNEL=="card*", DEVPATH=="/devices/rknpu/*", SYMLINK+="npu/%k", MODE="0666"
