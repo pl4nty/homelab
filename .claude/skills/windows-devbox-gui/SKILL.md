@@ -68,7 +68,7 @@ To see the image in Claude Code:
 
 1. `shot --max 640 --jpeg --quality 40 --b64` (about 20 KB for a full 1280x800 screen) prints `part 1/N of <path>` and the first part.
 2. `pull <path> --part 2` and so on, one exec per part.
-3. Rebuild the file from the session transcript, so you never retype base64: `python3 -I pull.py '<path>' <scratchpad>/shot.jpg`. `pull.py` sits next to this file in pl4nty/homelab; it searches `~/.claude/projects/**/*.jsonl` from the last 24 hours.
+3. Rebuild the file from the session transcript, so you never retype base64: `python3 -I pull.py '<path>' <scratchpad>/shot.jpg`. `pull.py` sits next to this file in pl4nty/homelab (download it from the same raw URL as the helper when there's no checkout); it searches `~/.claude/projects/**/*.jsonl` from the last 24 hours.
 4. Read the image.
 
 Crop with `--region` or `--window` when you only need part of the screen; a toolbar fits in one part. `devbox download <box> <path> -` works instead when an authenticated Namespace CLI is available. `devbox_url_expose` URLs need a Namespace sign-in, so only the user can open them, and the auto-mode classifier blocks the call unless the user approves it.
