@@ -78,7 +78,7 @@ Crop with `--region` or `--window` when you only need part of the screen; a tool
 - `devbox_exec` kills every process it started when the call ends. Start GUI apps with `launch`, never `Start-Process` or `& app.exe`.
 - `devbox_exec` keeps about 16 KB of stdout (4 KB head, 12 KB tail). The helper cuts its output at 15,000 characters and saves the full text to `C:\wingui\last-output.txt`.
 - `waitSeconds` is at most 45. If a call returns `RUNNING`, observe it again with its `execID`.
-- Classic file dialogs ignore a value set through UIA: Notepad's Save As saved the previously typed name. `set` types into Win32 edits for this reason. Check the result with `get` or `--state`.
+- Classic file dialogs ignore a value set through UIA: in Notepad's Save As, the new path showed in the field but Save used the old name. `set` types into Win32 edits for this reason. Check the result with `get` or `--state`.
 - Edge shows a first-run page unless the bootstrap policy is set; `--no-first-run` alone doesn't stop it.
 - Chromium apps (Edge, Chrome, Electron) expose page content only after the first UIA query. `state` waits and retries once; if the page is still missing, run `state` again.
 - If `launch` reports no new window, don't type yet: input goes to whatever window has focus.
