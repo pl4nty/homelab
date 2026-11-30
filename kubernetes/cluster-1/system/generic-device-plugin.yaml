@@ -1,6 +1,6 @@
 # hands device nodes to unprivileged pods as extended resources, devic.es/<name>. The RK3588 drivers
 # time-share each device, so count is how many pods on a node can hold it at once.
-# talos/control-plane/rk1.yaml sets their modes and the /dev/rknpu link
+# talos/control-plane/rk1.yaml sets their modes and the /dev/npu link
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -47,15 +47,15 @@ spec:
                 - path: /dev/dma_heap/system-dma32
                 - path: /dev/dma_heap/system-uncached
                 - path: /dev/dma_heap/system-uncached-dma32
-        # the RKNN runtime opens the NPU's card node, not its render node
+        # the RKNN runtime opens the NPU's card node, not its render node, under the same name as the host
         - --device
         - |
           name: rknpu
           groups:
             - count: 4
               paths:
-                - path: /dev/rknpu
-                  mountPath: /dev/dri/card0
+                - path: /dev/npu/card*
+                  mountPath: /dev/dri/
         - --device
         - |
           name: eaton-ups
