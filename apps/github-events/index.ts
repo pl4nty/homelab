@@ -79,8 +79,8 @@ async function fire() {
     },
     body: JSON.stringify({ text: pending.join('\n\n') }),
   });
+  if (res.ok || (res.status < 500 && res.status !== 429)) pending = [];
   if (!res.ok) throw new Error(`fire ${res.status} ${await res.text()}`);
-  pending = [];
 }
 
 setInterval(() => poll().then(fire).catch(console.error), 60_000);
