@@ -22,10 +22,10 @@ params:
   # Talos defaults to 0, which stops hostUsers: false pods starting
   user.max_user_namespaces: "11255"
 ---
-# on by default for new 1.14 clusters. Longhorn needs host iscsiadm, untested inside the sandbox
+# on by default for new 1.14 clusters
 apiVersion: v1alpha1
 kind: SecurityProfileConfig
-workloadIsolation: false
+workloadIsolation: true
 ---
 apiVersion: v1alpha1
 kind: FilesystemScrubConfig
