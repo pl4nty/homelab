@@ -1,3 +1,429 @@
+resource "cloudflare_zone" "au" {
+  account = {
+    id = local.account_id
+  }
+  name   = "tplant.au"
+  paused = false
+  type   = "full"
+}
+
+resource "cloudflare_zone" "com_au" {
+  account = {
+    id = local.account_id
+  }
+  name   = "tplant.com.au"
+  paused = false
+  type   = "full"
+}
+
+resource "cloudflare_dns_record" "au_status_worker_a" {
+  content                 = "8.24.243.2"
+  include_shadow_metadata = false
+  name                    = "status-worker.tplant.au"
+  proxied                 = true
+  ttl                     = 1
+  type                    = "A"
+  zone_id                 = cloudflare_zone.au.id
+}
+
+resource "cloudflare_dns_record" "au_apex_a" {
+  content                 = "192.0.2.1"
+  include_shadow_metadata = false
+  name                    = "tplant.au"
+  proxied                 = true
+  ttl                     = 1
+  type                    = "A"
+  zone_id                 = cloudflare_zone.au.id
+}
+
+resource "cloudflare_dns_record" "au_apex_aaaa" {
+  content                 = "100::"
+  include_shadow_metadata = false
+  name                    = "tplant.au"
+  proxied                 = true
+  ttl                     = 1
+  type                    = "AAAA"
+  zone_id                 = cloudflare_zone.au.id
+}
+
+resource "cloudflare_dns_record" "au_dmarc_txt" {
+  content                 = "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s;"
+  include_shadow_metadata = false
+  name                    = "_dmarc.tplant.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.au.id
+}
+
+resource "cloudflare_dns_record" "au_wildcard_domainkey_txt" {
+  content                 = "v=DKIM1; p="
+  include_shadow_metadata = false
+  name                    = "*._domainkey.tplant.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.au.id
+}
+
+resource "cloudflare_dns_record" "au_apex_txt_spf" {
+  content                 = "v=spf1 -all"
+  include_shadow_metadata = false
+  name                    = "tplant.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.au.id
+}
+
+resource "cloudflare_dns_record" "com_au_buildkitd_riscv_a" {
+  content                 = "62.210.163.74"
+  include_shadow_metadata = false
+  name                    = "buildkitd-riscv.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "A"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_buildkit_riscv64_a" {
+  content                 = "62.210.163.145"
+  include_shadow_metadata = false
+  name                    = "buildkit-riscv64.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "A"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_wildcard_chals_a" {
+  content                 = "20.167.19.69"
+  include_shadow_metadata = false
+  name                    = "*.chals.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "A"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_buildkitd_riscv_aaaa" {
+  content                 = "2001:bc8:1201:a08:a001:3ff:fe4a:8816"
+  include_shadow_metadata = false
+  name                    = "buildkitd-riscv.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "AAAA"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_autodiscover_cname" {
+  content                 = "autodiscover.outlook.com"
+  include_shadow_metadata = false
+  name                    = "autodiscover.tplant.com.au"
+  proxied                 = false
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_azexplorer_cname" {
+  content                 = "azexplorer.azurewebsites.net"
+  include_shadow_metadata = false
+  name                    = "azexplorer.tplant.com.au"
+  proxied                 = true
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_domainconnect_cname" {
+  content                 = "_domainconnect.gd.domaincontrol.com"
+  include_shadow_metadata = false
+  name                    = "_domainconnect.tplant.com.au"
+  proxied                 = false
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_garden_cname" {
+  content                 = "garden-d59.pages.dev"
+  include_shadow_metadata = false
+  name                    = "garden.tplant.com.au"
+  proxied                 = true
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_pdk1_domainkey_cname" {
+  content                 = "pdk1._domainkey.9467db.dkim1.us.mgsend.org"
+  include_shadow_metadata = false
+  name                    = "pdk1._domainkey.tplant.com.au"
+  proxied                 = false
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_pdk2_domainkey_cname" {
+  content                 = "pdk2._domainkey.9467db.dkim1.us.mgsend.org"
+  include_shadow_metadata = false
+  name                    = "pdk2._domainkey.tplant.com.au"
+  proxied                 = false
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_status_cname" {
+  content                 = "uptimeflare-4ls.pages.dev"
+  include_shadow_metadata = false
+  name                    = "status.tplant.com.au"
+  proxied                 = true
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_wildcard_test_chals_cname" {
+  content                 = "test.mangofield-171327b4.australiaeast.azurecontainerapps.io"
+  include_shadow_metadata = false
+  name                    = "*.test.chals.tplant.com.au"
+  proxied                 = false
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_apex_cname" {
+  content                 = "garden-d59.pages.dev"
+  include_shadow_metadata = false
+  name                    = "tplant.com.au"
+  proxied                 = true
+  settings = {
+    flatten_cname = false
+    ipv4_only     = false
+    ipv6_only     = false
+  }
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_apex_mx" {
+  content                 = "329706630.pamx1.hotmail.com"
+  include_shadow_metadata = false
+  name                    = "tplant.com.au"
+  priority                = 0
+  proxied                 = false
+  ttl                     = 1
+  type                    = "MX"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_acme_challenge_chals_txt" {
+  content                 = "\"D6y0d2xWtzFnJ4s82AabBH5b4wiyUFUT2NvfW10wBMQ\""
+  include_shadow_metadata = false
+  name                    = "_acme-challenge.chals.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_asuid_azexplorer_txt" {
+  content                 = "\"07DECD08AE94E60DC4B76581DD4F3EF04D9C62C259572A51D1D3EC25B10B3392\""
+  include_shadow_metadata = false
+  name                    = "asuid.azexplorer.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_asuid_chals_txt" {
+  content                 = "\"07DECD08AE94E60DC4B76581DD4F3EF04D9C62C259572A51D1D3EC25B10B3392\""
+  include_shadow_metadata = false
+  name                    = "asuid.chals.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_asuid_test_chals_txt" {
+  content                 = "\"07DECD08AE94E60DC4B76581DD4F3EF04D9C62C259572A51D1D3EC25B10B3392\""
+  include_shadow_metadata = false
+  name                    = "asuid.test.chals.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_atproto_txt" {
+  content                 = "\"did=did:plc:i2gbqk437noausnoo2k2yy7a\""
+  include_shadow_metadata = false
+  name                    = "_atproto.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_default_bimi_txt" {
+  content                 = "v=BIMI1;l=https://files.tplant.com.au/wright.svg"
+  include_shadow_metadata = false
+  name                    = "default._bimi.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_dmarc_txt" {
+  content                 = "v=DMARC1; p=quarantine; sp=reject; aspf=s; adkim=r; rua=mailto:0885fe1a027d43dbbe0454842faf93df@dmarc-reports.cloudflare.net"
+  include_shadow_metadata = false
+  name                    = "_dmarc.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_mta_sts_txt" {
+  content                 = "v=STSv1; id=20231010T115131"
+  include_shadow_metadata = false
+  name                    = "_mta-sts.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_outlook_txt" {
+  content                 = "329706630"
+  include_shadow_metadata = false
+  name                    = "_outlook.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_smtp_tls_txt" {
+  content                 = "v=TLSRPTv1;rua=https://tls-rpt.tplant.com.au/v1/tls-rpt"
+  include_shadow_metadata = false
+  name                    = "_smtp._tls.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_apex_txt_ms1" {
+  comment                 = "verification"
+  content                 = "\"MS=ms13473913\""
+  include_shadow_metadata = false
+  name                    = "tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_apex_txt_spf" {
+  content                 = "\"v=spf1 include:outlook.com include:mailgun.org -all\""
+  include_shadow_metadata = false
+  name                    = "tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_apex_txt_google" {
+  content                 = "\"google-site-verification=dfKhh3CxydGLg8-rCO3eqI6gMeImjhtfntT-YMF9IFI\""
+  include_shadow_metadata = false
+  name                    = "tplant.com.au"
+  proxied                 = false
+  ttl                     = 3600
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_apex_txt_ms2" {
+  content                 = "MS=ms66665608"
+  include_shadow_metadata = false
+  name                    = "tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_apex_txt_keybase" {
+  content                 = "keybase-site-verification=zkvUnCx2intEZkCQY6N-6d-V8Oza4yNiD55spNMWt9g"
+  include_shadow_metadata = false
+  name                    = "tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
+resource "cloudflare_dns_record" "com_au_visual_studio_marketplace_pl4nty_txt" {
+  comment                 = "VS Code Marketplace publisher pl4nty domain verification"
+  content                 = "\"7865bcb6-2de9-4d4e-8685-071c4a5febb9\""
+  include_shadow_metadata = false
+  name                    = "_visual-studio-marketplace-pl4nty.tplant.com.au"
+  proxied                 = false
+  ttl                     = 1
+  type                    = "TXT"
+  zone_id                 = cloudflare_zone.com_au.id
+}
+
 import {
   to = cloudflare_zone.au
   id = "9fbe47b2374bfea133ae563add2b0b10"
