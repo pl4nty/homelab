@@ -2,6 +2,14 @@
 
 Root modules for things Flux can't reach, run with OpenTofu. CI plans on PRs (as a PR comment) and applies on `main`.
 
+## azure
+
+Everything in my Pay-As-You-Go subscription, imported as it was built in the portal. Portal dashboards, Network Watchers and App Insights smart detection rules are left out, since Azure makes those on its own.
+
+* `import` blocks adopt everything, so state is just a cache. Deleting a resource's block deletes it, except `vm-shared` and its disk (`prevent_destroy`).
+* CI signs in as the `id-homelab-terraform` managed identity with GitHub OIDC, so there's no secret. It's federated to this repo's PRs and `main`, with Contributor on the subscription.
+* The function apps use `azapi`, because azurerm prints their app settings (and secrets) in plans. App settings stay in the portal.
+
 ## github
 
 Settings for every repo in my account, found by search: features, merge options, secret scanning, Dependabot alerts, and Actions permissions. Defaults and per-repo overrides are in `repos.tf`. Descriptions, homepages and topics stay in the GitHub UI.
