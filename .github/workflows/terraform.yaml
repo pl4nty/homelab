@@ -18,6 +18,7 @@ env:
   GITHUB_TOKEN: ${{ secrets.TERRAFORM_GITHUB_TOKEN }}
   OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  GRAFANA_AUTH: ${{ secrets.TERRAFORM_GRAFANA_TOKEN }}
   # id-homelab-terraform, federated to this repo's PRs and main
   ARM_USE_OIDC: true
   ARM_CLIENT_ID: 0ebf0fad-ed0b-4659-9717-cbd33d40b9bc
@@ -34,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: &modules
-        module: [azure, cloudflare, github, oracle]
+        module: [azure, cloudflare, github, grafana, oracle]
     env: &state
       # state is only a cache: without it, import blocks adopt everything again
       STATE: terraform/${{ matrix.module }}/terraform.tfstate

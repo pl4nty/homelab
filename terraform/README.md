@@ -29,6 +29,14 @@ Settings for every repo in my account, found by search: features, merge options,
 * Archived repos are read-only, so they're tracked but not changed. Archive a repo with an `archived = true` override.
 * The `secrets` output lists every repo's Actions secret names. GitHub never returns values, so they're set in the UI.
 
+## grafana
+
+My Grafana Cloud stack: integrations, and the dashboards I made or imported by hand.
+
+* Integrations install their own dashboards and alert rules, so those are left out. Changing an integration reinstalls it, since Grafana has no in-place upgrade.
+* `import` blocks adopt the dashboards, so state is just a cache here too. Dashboards live in `dashboards/` as JSON, so export from the UI and paste over the file to keep edits.
+* CI uses an Admin service account token, the `TERRAFORM_GRAFANA_TOKEN` secret.
+
 ## oracle
 
 The Always Free A1 VM `talos-oci-a1` (`talos/node/talos-oci-a1`): its VCN, firewall, IPv6, and the instance principals the OCI cloud controller and CSI use.
