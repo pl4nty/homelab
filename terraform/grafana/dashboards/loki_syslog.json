@@ -35,9 +35,7 @@
       "asDropdown": true,
       "icon": "external link",
       "keepTime": true,
-      "tags": [
-        "performance_overview"
-      ],
+      "tags": ["performance_overview"],
       "title": "Performance Overview",
       "type": "dashboards"
     }
@@ -190,9 +188,7 @@
         "justifyMode": "center",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": [
-            "sum"
-          ],
+          "calcs": ["sum"],
           "fields": "",
           "values": false
         },
@@ -250,9 +246,7 @@
   "refresh": "30s",
   "schemaVersion": 26,
   "style": "dark",
-  "tags": [
-    "syslog"
-  ],
+  "tags": ["syslog"],
   "templating": {
     "list": [
       {
