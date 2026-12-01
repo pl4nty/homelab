@@ -1,4 +1,5 @@
-# Alerts that the Grafana Cloud Kubernetes integration's kubernetes-mixin rules don't cover.
+# Alerts that the Grafana Cloud integrations' mixin rules don't cover. Kubernetes Monitoring installs
+# kubernetes-mixin, and terraform/grafana installs the etcd and Linux Server (node-mixin) integrations.
 # Every rule uses series we already collect. Alloy adds a cluster matcher to each selector when it
 # loads the rules, see destinations.metrics.rules in k8s-monitoring.yaml
 apiVersion: monitoring.coreos.com/v1
@@ -8,89 +9,10 @@ metadata:
   namespace: monitoring-system
 spec:
   groups:
-    # node-mixin filesystem and memory alerts from
-    # https://github.com/prometheus-operator/kube-prometheus/blob/main/manifests/nodeExporter-prometheusRule.yaml
-    # without the node_filesystem_readonly == 0 clause, since hostMetrics drops that metric.
-    # the rest of node-mixin needs metrics outside the k8s-monitoring allow list
+    # the Grafana Cloud Linux Server integration's node-mixin alerts all go quiet when node-exporter
+    # can't be scraped
     - name: node-exporter
       rules:
-        - alert: NodeFilesystemSpaceFillingUp
-          expr: |
-            node_filesystem_avail_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""} * 100 < 15
-            and
-            predict_linear(node_filesystem_avail_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""}[6h], 24*60*60) < 0
-          for: 1h
-          labels:
-            severity: warning
-          annotations:
-            summary: Filesystem is predicted to run out of space within the next 24 hours.
-            description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $value }}% available space left and is filling up.
-            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemspacefillingup
-        - alert: NodeFilesystemSpaceFillingUp
-          expr: |
-            node_filesystem_avail_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""} * 100 < 10
-            and
-            predict_linear(node_filesystem_avail_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""}[6h], 4*60*60) < 0
-          for: 1h
-          labels:
-            severity: critical
-          annotations:
-            summary: Filesystem is predicted to run out of space within the next 4 hours.
-            description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $value }}% available space left and is filling up fast.
-            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemspacefillingup
-        - alert: NodeFilesystemAlmostOutOfSpace
-          expr: |
-            node_filesystem_avail_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""} * 100 < 5
-          for: 30m
-          labels:
-            severity: warning
-          annotations:
-            summary: Filesystem has less than 5% space left.
-            description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $value }}% available space left.
-            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemalmostoutofspace
-        - alert: NodeFilesystemAlmostOutOfSpace
-          expr: |
-            node_filesystem_avail_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="integrations/node_exporter",fstype!="",mountpoint!=""} * 100 < 3
-          for: 30m
-          labels:
-            severity: critical
-          annotations:
-            summary: Filesystem has less than 3% space left.
-            description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $value }}% available space left.
-            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemalmostoutofspace
-        - alert: NodeFilesystemFilesFillingUp
-          expr: |
-            node_filesystem_files_free{job="integrations/node_exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="integrations/node_exporter",fstype!="",mountpoint!=""} * 100 < 40
-            and
-            predict_linear(node_filesystem_files_free{job="integrations/node_exporter",fstype!="",mountpoint!=""}[6h], 24*60*60) < 0
-          for: 1h
-          labels:
-            severity: warning
-          annotations:
-            summary: Filesystem is predicted to run out of inodes within the next 24 hours.
-            description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $value }}% available inodes left and is filling up.
-            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemfilesfillingup
-        - alert: NodeFilesystemAlmostOutOfFiles
-          expr: |
-            node_filesystem_files_free{job="integrations/node_exporter",fstype!="",mountpoint!=""} / node_filesystem_files{job="integrations/node_exporter",fstype!="",mountpoint!=""} * 100 < 5
-          for: 1h
-          labels:
-            severity: warning
-          annotations:
-            summary: Filesystem has less than 5% inodes left.
-            description: Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf "%.2f" $value }}% available inodes left.
-            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemalmostoutoffiles
-        - alert: NodeMemoryHighUtilization
-          expr: |
-            100 - (node_memory_MemAvailable_bytes{job="integrations/node_exporter"} / node_memory_MemTotal_bytes{job="integrations/node_exporter"} * 100) > 90
-          for: 15m
-          labels:
-            severity: warning
-          annotations:
-            summary: Host is running out of memory.
-            description: Memory is filling up at {{ $labels.instance }}, has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $value }}%.
-            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/node/nodememoryhighutilization
-        # the node alerts above go quiet when node-exporter can't be scraped
         - alert: NodeExporterDown
           expr: up{job="integrations/node_exporter"} == 0
           for: 15m
@@ -98,7 +20,7 @@ spec:
             severity: warning
           annotations:
             summary: node-exporter can't be scraped.
-            description: node-exporter on {{ $labels.instance }} has been down for 15 minutes, so its filesystem and memory alerts can't fire.
+            description: node-exporter on {{ $labels.instance }} has been down for 15 minutes, so the Linux Server alerts can't fire.
     # eMMC wear from the mmc-health sidecar on node-exporter, see k8s-monitoring.yaml.
     # the sidecar reads sysfs hourly and both fields only ever rise, so no for:
     - name: mmc-health

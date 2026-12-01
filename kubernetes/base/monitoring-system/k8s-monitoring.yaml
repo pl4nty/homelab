@@ -233,10 +233,35 @@ spec:
             regex = "node_network_.+@(veth.+|lo|dummy0|ip6tnl0|sit0|teql0|tunl0)"
             action = "drop"
           }
+          // pod volume mounts, which have no other filesystem series
+          rule {
+            source_labels = ["__name__","mountpoint"]
+            separator = "@"
+            regex = "node_filesystem_readonly@/var/lib/kubelet/.+"
+            action = "drop"
+          }
+          // partitions, eMMC boot areas, and Longhorn's iSCSI volumes. sda is talos-oci-a1's boot disk, so it stays
+          rule {
+            source_labels = ["__name__","device"]
+            separator = "@"
+            regex = "node_disk_.+@(.+p[0-9]+|mmcblk[0-9]+boot[0-9]+|sd[b-z]+|loop.+|dm-.+)"
+            action = "drop"
+          }
         metricsTuning:
-          # eMMC wear, from the mmc-health sidecar below
           includeMetrics:
+            # eMMC wear, from the mmc-health sidecar below
             - mmc_.*
+            # the rest of what the Linux Server integration's alerts read (terraform/grafana)
+            - node_boot_time_seconds
+            - node_disk_io_time_(weighted_)?seconds_total
+            - node_filefd_(allocated|maximum)
+            - node_load1
+            - node_network_(receive|transmit)_(errs|packets)_total
+            - node_nf_conntrack_entries(_limit)?
+            - node_procs_running
+            - node_textfile_scrape_error
+            - node_timex_(maxerror_seconds|offset_seconds|sync_status)
+            - node_vmstat_pgmajfault
           excludeMetrics:
             - node_cpu_(scaling_)?frequency_.*
             - node_cpu_guest_seconds_total
@@ -245,7 +270,6 @@ spec:
             - node_filesystem_device_error
             - node_filesystem_mount_info
             - node_filesystem_purgeable_bytes
-            - node_filesystem_readonly
       enabled: true
       collector: alloy-metrics
     telemetryServices:
