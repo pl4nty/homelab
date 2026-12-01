@@ -93,7 +93,7 @@ resource "azurerm_storage_account" "storageaccountspoti8e63" {
 
 # azurerm's function app shows app settings, and their secrets, in plans
 resource "azapi_resource" "spotify_public_likes" {
-  type      = "Microsoft.Web/sites@2024-11-01"
+  type      = "Microsoft.Web/sites@2025-03-01"
   name      = "spotify-public-likes"
   parent_id = azurerm_resource_group.spotify_public_likes.id
   location  = "australiacentral"

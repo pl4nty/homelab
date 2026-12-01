@@ -1072,10 +1072,16 @@ resource "azurerm_key_vault" "kv_shared_aue" {
 
 # azurerm's function app shows app settings, and their secrets, in plans
 resource "azapi_resource" "unzipeverything" {
-  type      = "Microsoft.Web/sites@2024-11-01"
+  type      = "Microsoft.Web/sites@2025-03-01"
   name      = "unzipeverythingnqwdm"
   parent_id = azurerm_resource_group.rg_sharedservices.id
   location  = "australiaeast"
+
+  tags = {
+    "hidden-link: /app-insights-conn-string"         = "InstrumentationKey=c60e5bd4-8840-468c-835c-642142306313;IngestionEndpoint=https://australiaeast-1.in.applicationinsights.azure.com/;LiveEndpoint=https://australiaeast.livediagnostics.monitor.azure.com/;ApplicationId=9abd27f5-7fa5-4bb5-9aea-3494de81493e"
+    "hidden-link: /app-insights-instrumentation-key" = "c60e5bd4-8840-468c-835c-642142306313"
+    "hidden-link: /app-insights-resource-id"         = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/microsoft.insights/components/unzipeverything"
+  }
 
   identity {
     type = "SystemAssigned"

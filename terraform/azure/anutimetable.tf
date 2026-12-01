@@ -80,7 +80,7 @@ resource "azurerm_static_web_app" "anutimetable_dot_com" {
   }
 
   lifecycle {
-    ignore_changes = [app_settings]
+    ignore_changes = [app_settings, repository_branch, repository_url]
   }
 }
 
