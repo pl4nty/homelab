@@ -154,6 +154,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       packages: write
+    # the action isn't safe to run in parallel on one package: an overlapping run fails with a 404 and
+    # its tags stay. queue: max keeps every waiting job, the default keeps only the newest
+    concurrency:
+      group: ghcr-cleanup
+      queue: max
     steps:
       - uses: dataaxiom/ghcr-cleanup-action@d52806a0dc70b430571a37da1fde39733ffd640f # v1.2.2
         with:

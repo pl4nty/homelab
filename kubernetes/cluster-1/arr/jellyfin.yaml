@@ -83,6 +83,7 @@ spec:
               request: 0s
     persistence:
       config:
+        retain: true
         accessMode: ReadWriteOnce
         size: 20Gi
         globalMounts:

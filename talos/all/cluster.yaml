@@ -12,6 +12,11 @@ url: tcp://192.168.1.131:30544/
 ---
 apiVersion: v1alpha1
 kind: KubeletConfig
+config:
+  # kubelet only starts image GC at 85% disk usage, the same point its eviction threshold
+  # (imagefs.available < 15%) sets DiskPressure and evicts pods
+  imageGCHighThresholdPercent: 75
+  imageGCLowThresholdPercent: 65
 extraArgs:
   rotate-server-certificates: "true"
 ---
@@ -29,6 +34,11 @@ workloadIsolation: true
 ---
 apiVersion: v1alpha1
 kind: FilesystemScrubConfig
+interval: 168h
+---
+# on by default for new 1.14 clusters
+apiVersion: v1alpha1
+kind: FilesystemTrimConfig
 interval: 168h
 ---
 # dual stack. The IPv6 ranges are from a random ULA prefix (fd11:bb51:15bd::/48), so flannel masquerades

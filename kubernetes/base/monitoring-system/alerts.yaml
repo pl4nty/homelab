@@ -134,6 +134,17 @@ metadata:
   namespace: monitoring-system
 spec:
   groups:
+    # the mixin's node alerts only watch Ready. the kubelet evicts pods as soon as it sets a pressure
+    # condition, and clears it about 5 minutes after the last eviction, so no for:
+    - name: kubernetes-nodes
+      rules:
+        - alert: KubeNodePressure
+          expr: max by (cluster, node, condition) (kube_node_status_condition{condition=~"DiskPressure|MemoryPressure|PIDPressure", status="true"}) == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: Node is evicting pods.
+            description: Node {{ $labels.node }} reports {{ $labels.condition }}. The kubelet evicts pods until it clears.
     - name: kubernetes-jobs
       rules:
         # the CronJob alert, since k8s-monitoring.yaml drops kube_job_failed for CronJob Jobs (a kept
@@ -186,6 +197,14 @@ spec:
           annotations:
             summary: Grafana Cloud has no metrics from a cluster.
             description: No kubelet metrics from {{ $labels.cluster }} for 15 minutes. Check the alloy-metrics logs for remote write errors, or whether the cluster is down.
+        # the Grafana Cloud etcd integration's alerts all go quiet when no member can be scraped
+        - alert: EtcdMetricsMissing
+          expr: absent_over_time(up{job="integrations/etcd"}[15m])
+          labels:
+            severity: warning
+          annotations:
+            summary: Grafana Cloud has no etcd metrics.
+            description: No etcd scrape target on {{ $labels.cluster }} for 15 minutes, so the etcd alerts can't fire. Check the etcd scrape in alloy-metrics and listen-metrics-urls in talos/control-plane.
 ---
 # LogQL rules for the Loki ruler. they need the cluster matcher written in, see alloy-singleton
 apiVersion: monitoring.coreos.com/v1

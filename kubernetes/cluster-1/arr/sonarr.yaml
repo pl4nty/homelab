@@ -116,6 +116,7 @@ spec:
                 port: *port
     persistence:
       config:
+        retain: true
         accessMode: ReadWriteOnce
         size: 4Gi
       # a few MB of scratch that should start empty every restart, so tmpfs -

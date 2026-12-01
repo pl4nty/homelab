@@ -79,6 +79,7 @@ spec:
                 port: *port
     persistence:
       config:
+        retain: true
         accessMode: ReadWriteOnce
         size: 1Gi
       tmp:
