@@ -300,6 +300,13 @@ spec:
           action              = "drop"
           drop_counter_reason = "mcp_jsonrpc"
         }
+        // Talos runs it with --v=2, which logs every new connection with a hex dump of its first
+        // packet. ~34GB/day of the 50GB monthly quota. keep warnings, errors and dropped packets
+        stage.match {
+          selector            = `{namespace="kube-system", container="kube-network-policies"} !~ "^[WEF][0-9]{4} |verdict=\"drop\""`
+          action              = "drop"
+          drop_counter_reason = "netpol_packet"
+        }
     applicationObservability:
       enabled: true
       receivers:
