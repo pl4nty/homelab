@@ -1,7 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- https://kube-vip.io/manifests/rbac.yaml
+# renovate: branch=main
+- https://raw.githubusercontent.com/kube-vip/website/f5c870bfde67d6ec8e52fe78b6a4d88fc4b6a78c/content/manifests/rbac.yaml
 - kube-vip.yaml
 - kube-vip-config.yaml
 - https://raw.githubusercontent.com/kube-vip/kube-vip-cloud-provider/v0.0.13/manifest/kube-vip-cloud-controller.yaml
