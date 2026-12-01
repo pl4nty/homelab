@@ -69,6 +69,7 @@ spec:
               - --attachments
     persistence:
       config:
+        retain: true
         accessMode: ReadWriteOnce
         size: 64Gi
         globalMounts:

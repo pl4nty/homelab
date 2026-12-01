@@ -45,6 +45,12 @@ spec:
             # Image defaults to /mcp/outlook but ToolHive proxies to /mcp
             - name: MCP_PATH
               value: /mcp
+          # leaks ~12Mi/h from 165Mi and reached 2.3Gi on the 8GB NUC. spec.resources only sets the proxy's
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 768Mi
       volumes:
         - name: tmp
           emptyDir: {}

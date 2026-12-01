@@ -134,6 +134,17 @@ metadata:
   namespace: monitoring-system
 spec:
   groups:
+    # the mixin's node alerts only watch Ready. the kubelet evicts pods as soon as it sets a pressure
+    # condition, and clears it about 5 minutes after the last eviction, so no for:
+    - name: kubernetes-nodes
+      rules:
+        - alert: KubeNodePressure
+          expr: max by (cluster, node, condition) (kube_node_status_condition{condition=~"DiskPressure|MemoryPressure|PIDPressure", status="true"}) == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: Node is evicting pods.
+            description: Node {{ $labels.node }} reports {{ $labels.condition }}. The kubelet evicts pods until it clears.
     - name: kubernetes-jobs
       rules:
         # the CronJob alert, since k8s-monitoring.yaml drops kube_job_failed for CronJob Jobs (a kept

@@ -172,13 +172,18 @@ spec:
           excludeMetrics:
             # no swap on Talos
             - container_memory_swap
-            # only feeds a recording rule for the mixin dashboards
+            # cache and rss only feed recording rules for the mixin dashboards, and nothing reads
+            # usage_bytes. working_set stays
             - container_memory_cache
+            - container_memory_rss
+            - container_memory_usage_bytes
             # byte counters already cover pod IO and traffic, and node_network_*_drop_total keeps drops
             - container_fs_(reads|writes)_total
             - container_network_(receive|transmit)_packets(_dropped)?_total
       kube-state-metrics:
         # Unknown pod phase is deprecated, and the "true" series already reads 0 for an unknown status.
+        # Each condition is one series per status, so one side is enough: pods keep ready "true", and
+        # deployments keep "false", which KubeDeploymentRolloutStuck reads.
         # KubePersistentVolumeErrors only reads Failed and Pending volumes.
         # A CronJob keeps its last failed Job until the next failure, so kubernetes-mixin's KubeJobFailed
         # kept firing after later runs succeeded. CronJob Jobs are named <cronjob>-<minutes since epoch>
@@ -187,7 +192,7 @@ spec:
           rule {
             source_labels = ["__name__","phase","condition","status"]
             separator = "@"
-            regex = "kube_pod_status_phase@Unknown@.*|kube_pod_status_ready@.*@unknown@.*|kube_deployment_status_condition@.*@unknown|kube_persistentvolume_status_phase@(Available|Released)@.*|kube_persistentvolumeclaim_status_phase@Lost@.*"
+            regex = "kube_pod_status_phase@Unknown@.*|kube_pod_status_ready@.*@(false|unknown)@.*|kube_deployment_status_condition@.*@(true|unknown)|kube_persistentvolume_status_phase@(Available|Bound|Released)@.*|kube_persistentvolumeclaim_status_phase@Lost@.*"
             action = "drop"
           }
           rule {
@@ -199,6 +204,8 @@ spec:
         metricsTuning:
           excludeMetrics:
             - kube_configmap_.*
+            - kube_pod_init_container_resource_(limits|requests)
+            - kube_pod_restart_policy
             - kube_pod_status_reason
             - kube_replicaset_created
             - kube_replicaset_metadata_generation
@@ -299,6 +306,13 @@ spec:
           selector            = `{namespace="toolhive-system", container="mcp", stream="stdout"} |~ "^[{]\"(jsonrpc|result)\""`
           action              = "drop"
           drop_counter_reason = "mcp_jsonrpc"
+        }
+        // Talos runs it with --v=2, which logs every new connection with a hex dump of its first
+        // packet. ~34GB/day of the 50GB monthly quota. keep warnings, errors and dropped packets
+        stage.match {
+          selector            = `{namespace="kube-system", container="kube-network-policies"} !~ "^[WEF][0-9]{4} |verdict=\"drop\""`
+          action              = "drop"
+          drop_counter_reason = "netpol_packet"
         }
     applicationObservability:
       enabled: true
@@ -491,10 +505,8 @@ spec:
               port: 5044
               targetPort: 5044
               protocol: TCP
-        # TODO pending https://github.com/grafana/alloy/pull/2701
+          # otelcol.receiver.tcplog is experimental
           stabilityLevel: experimental
-        image:
-          tag: v1.10.2
         extraConfig: |-
           otelcol.receiver.syslog "syslog" {
             protocol = "rfc3164"
