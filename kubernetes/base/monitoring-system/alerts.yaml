@@ -168,6 +168,80 @@ spec:
             summary: Container was OOM killed.
             description: Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} restarted after it ran out of memory.
 ---
+# etcd-mixin alerts, cut down to the series the etcd scrape in k8s-monitoring.yaml keeps
+# https://github.com/etcd-io/etcd/blob/main/contrib/mixin/mixin.libsonnet
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: etcd
+  namespace: monitoring-system
+spec:
+  groups:
+    - name: etcd
+      rules:
+        # etcd is a Talos service, so a member can stop while its node stays Ready
+        - alert: EtcdMemberDown
+          expr: up{job="integrations/etcd"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: An etcd member is down.
+            description: etcd on {{ $labels.instance }} hasn't answered its metrics scrape for 10 minutes. The cluster keeps quorum with one member down and loses it with two.
+        - alert: EtcdNoLeader
+          expr: etcd_server_has_leader{job="integrations/etcd"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: An etcd member has no leader.
+            description: etcd on {{ $labels.instance }} has no leader, so the Kubernetes API can't write through it.
+        - alert: EtcdHighNumberOfLeaderChanges
+          expr: max by (cluster) (increase(etcd_server_leader_changes_seen_total{job="integrations/etcd"}[15m])) >= 4
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: etcd keeps changing leader.
+            description: etcd on {{ $labels.cluster }} changed leader {{ $value | humanize }} times in 15 minutes. Check disk latency and the network between the control planes.
+        # one election fails a burst of proposals, so this waits for failures that keep coming
+        - alert: EtcdHighNumberOfFailedProposals
+          expr: increase(etcd_server_proposals_failed_total{job="integrations/etcd"}[15m]) > 5
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: etcd proposals keep failing.
+            description: etcd on {{ $labels.instance }} failed {{ $value | humanize }} proposals in 15 minutes, for 30 minutes. It is losing its leader or quorum.
+        # the 7 day peak on the RK1 NVMe drives is 0.16s
+        - alert: EtcdHighFsyncDurations
+          expr: histogram_quantile(0.99, sum by (cluster, instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job="integrations/etcd"}[5m]))) > 0.5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: etcd disk writes are slow.
+            description: The 99th percentile WAL fsync on {{ $labels.instance }} is {{ $value | humanizeDuration }}. Slow fsyncs cause missed heartbeats and leader changes.
+        # etcd raises a NOSPACE alarm and rejects writes at its 2GiB default quota, until it is
+        # compacted and defragmented
+        - alert: EtcdDatabaseNearQuota
+          expr: etcd_mvcc_db_total_size_in_bytes{job="integrations/etcd"} > 0.8 * 2 * 1024 * 1024 * 1024
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: The etcd database is near its size quota.
+            description: The etcd database on {{ $labels.instance }} is {{ $value | humanize1024 }}B of its 2GiB quota. Defragment it with talosctl etcd defrag before it stops taking writes.
+        # the alerts above go quiet when no member can be scraped
+        - alert: EtcdMetricsMissing
+          expr: absent(up{job="integrations/etcd"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: No etcd metrics.
+            description: No etcd scrape target for 15 minutes, so the etcd alerts can't fire. Check the etcd scrape in alloy-metrics and listen-metrics-urls in talos/control-plane.
+---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
