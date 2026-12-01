@@ -1,6 +1,6 @@
 # Terraform
 
-Root modules for things Flux can't reach, run with OpenTofu. CI plans on PRs (as a PR comment) and applies on `main`.
+Root modules for things Flux can't reach, run with OpenTofu. CI plans on PRs (in the job summary) and applies on `main`.
 
 ## azure
 
