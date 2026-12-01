@@ -30,6 +30,7 @@ spec:
             workingDir: /usr/backup
     persistence:
       config:
+        retain: true
         accessMode: ReadWriteOnce
         size: 1Gi
         globalMounts:
