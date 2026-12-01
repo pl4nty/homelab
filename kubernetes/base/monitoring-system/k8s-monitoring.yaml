@@ -491,10 +491,8 @@ spec:
               port: 5044
               targetPort: 5044
               protocol: TCP
-        # TODO pending https://github.com/grafana/alloy/pull/2701
+          # otelcol.receiver.tcplog is experimental
           stabilityLevel: experimental
-        image:
-          tag: v1.10.2
         extraConfig: |-
           otelcol.receiver.syslog "syslog" {
             protocol = "rfc3164"
