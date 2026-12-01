@@ -170,7 +170,7 @@ resource "cloudflare_ruleset" "com_au_response_headers_transform" {
         headers = {
           x-ms-meta-sourceversion = {
             operation = "set"
-            value     = "2026.12.103.2550"
+            value     = "2026.12.121.2408"
           }
         }
       }
@@ -181,6 +181,11 @@ resource "cloudflare_ruleset" "com_au_response_headers_transform" {
     },
   ]
   zone_id = cloudflare_zone.com_au.id
+
+  # pl4nty/winget-extras sets this on publish
+  lifecycle {
+    ignore_changes = [rules[4].action_parameters.headers["x-ms-meta-sourceversion"].value]
+  }
 }
 
 resource "cloudflare_ruleset" "com_au_dynamic_redirect" {

@@ -14,7 +14,7 @@ Everything in my Pay-As-You-Go subscription, imported as it was built in the por
 
 My two zones and the Zero Trust account, imported as they were built in the dashboard: DNS, rulesets, Access, WARP profiles, the tunnel route, Pages, R2, and API tokens.
 
-* Controllers own the rest, so they're left out. [cloudflare-kubernetes-gateway](https://github.com/pl4nty/cloudflare-kubernetes-gateway) owns the `cluster-1` tunnel and its `cfargotunnel.com` CNAMEs, and external-dns owns the records next to its TXT records. Workers, KV and `uptimeflare` deploy with wrangler from their own repos.
+* Controllers own the rest, so they're left out. [cloudflare-kubernetes-gateway](https://github.com/pl4nty/cloudflare-kubernetes-gateway) owns the `cluster-1` tunnel and its `cfargotunnel.com` CNAMEs, and external-dns owns the records next to its TXT records. Workers, KV and `uptimeflare` deploy with wrangler from their own repos. pl4nty/winget-extras sets its `x-ms-meta-sourceversion` header on publish, so that value is ignored.
 * `import` blocks adopt everything, so state is just a cache here too.
 * API token and service token values are never readable, so importing them only manages permissions and expiry. Bumping a service token's `client_secret_version` rotates it.
 * Access policies are per-app, so apps only reference them by ID.
