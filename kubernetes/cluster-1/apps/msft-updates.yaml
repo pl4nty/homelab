@@ -45,8 +45,12 @@ spec:
               requests:
                 cpu: 100m
                 memory: 512Mi
+                ephemeral-storage: 256Mi
               limits:
                 memory: 5Gi
+                # /tmp counts against the pod's limit. without this it is the LimitRange defaults, 264Mi,
+                # or 1Gi when the OTel init container is injected
+                ephemeral-storage: 2Gi
           ui:
             image:
               repository: ghcr.io/caioricciuti/duck-ui
@@ -109,7 +113,7 @@ spec:
       # cabextract input and DuckDB spill files
       tmp:
         type: emptyDir
-        sizeLimit: 4Gi
+        sizeLimit: 2Gi
         advancedMounts:
           main:
             main:
