@@ -18,6 +18,9 @@ env:
   GITHUB_TOKEN: ${{ secrets.TERRAFORM_GITHUB_TOKEN }}
   TERRAFORM_ACTIONS_GITHUB_TOKEN: ${{ github.token }}
   OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+  # id-homelab-terraform, federated to this repo's PRs and main
+  ARM_USE_OIDC: true
+  ARM_CLIENT_ID: 0ebf0fad-ed0b-4659-9717-cbd33d40b9bc
 
 jobs:
   plan:
@@ -26,10 +29,11 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      id-token: write
     strategy:
       fail-fast: false
       matrix: &modules
-        module: [github, oracle]
+        module: [azure, github, oracle]
     env: &state
       # state is only a cache: without it, import blocks adopt everything again
       STATE: terraform/${{ matrix.module }}/terraform.tfstate
@@ -47,6 +51,9 @@ jobs:
   apply:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix: *modules
