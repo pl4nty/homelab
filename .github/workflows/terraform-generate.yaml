@@ -1,0 +1,60 @@
+name: terraform-generate
+
+on:
+  pull_request:
+    paths: [terraform/azure/**, .github/workflows/terraform-generate.yaml]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  ARM_USE_OIDC: true
+  ARM_CLIENT_ID: 0ebf0fad-ed0b-4659-9717-cbd33d40b9bc
+  CERT: |
+    -----BEGIN CERTIFICATE-----
+    MIIEFTCCAn2gAwIBAgIUE1OL+o1DiqimByQgYw4AL9KGmUQwDQYJKoZIhvcNAQEL
+    BQAwGjEYMBYGA1UEAwwPZ2VuZXJhdGUtY29uZmlnMB4XDTI2MTIwMTA5NDQ1MVoX
+    DTI2MTIwODA5NDQ1MVowGjEYMBYGA1UEAwwPZ2VuZXJhdGUtY29uZmlnMIIBojAN
+    BgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAjPBM07OtkwQWR7jRhvUoKi/rCDiv
+    l2MdmI/dLOW089wuhHUI5CBCmSHmzCQKpw6BqFilen+9nsl1oe5aFWG9G3zkcSCN
+    1+kyEfeuYqJWShBNZcs8QFHzNM7ivpfNmHvCTcs9EIyPP6VIYb+lBc/Ow8aXTnn4
+    nkvI410tvZRrlQ3Dnn5WmhvgKHTj8mSzsFluzvbGxL0wqDKTlLbcgWu52RVlbjX7
+    F+ZGfOTO1Jp6I6nkvTK79NZbgjt3vKoC/5HqmlBXywOvMwYos8Dev8C+cONFSTMF
+    Qz7isyqrIYeAjst0ZhvGMC7tLNmQRxnxGCZcv+OUN2KGaxMi9T0yt/ZS7YPS7L0E
+    1NuDdfT5yyYJrYTKVbnVUHNbeXPE5YOPfSBDo9N88BlO9dcIx+ZIMnp5SQV2NrGR
+    OniflblxuxcbFTuBtUWxKxa+z/nuydDx2/zp6Rdk1xj8mxGhQYWW9LcTn0zWrd2+
+    KE8jxp66M7xg6yAOeRJGx7bexmfwaTjZnkuTAgMBAAGjUzBRMB0GA1UdDgQWBBT+
+    F9uYzv4ex1BCdg2LRFeK23aTEjAfBgNVHSMEGDAWgBT+F9uYzv4ex1BCdg2LRFeK
+    23aTEjAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBgQBJIPcmvjLW
+    eQ3Mr4wJD5Hiy9HpFAjGK7roa7Hmwlg2tuv6317PPqJ3hrbsq2ej36AZJbW7M2me
+    9oO2lgWBatrl1Urdy0LNZaWIj9KaBrzO+J7RCPiPVScZ5VsIUr6GEdmJcVTUFEJR
+    gynAP3Z/jMdywuTWiv6+CYqW+AqmZo1fHwxjKFY6M5l2NB0vnitRiugOeGEoHj04
+    ayt5ekgymjDFCBDwTKhlVZuWyI7KQmMGW3qRX0NAL8iVGzOwIV9+as8RuI3OULJh
+    WPxAfQonocbSmlJ7EGNXN08nWFUJPD0xpyi23egLQzYs2h99MsBsBNABAdt/W+NB
+    /DgLCCQbvr1H+9XC7cMz5X5wxHdJXkGg7bN/cdQOoSSpif4WzBnS6n6CF6EKFrP5
+    zduhXbjWshU935Wwzm9yqifTsitLz16wzePZI+gQDgqRXWdtcWZvNiq/Xc3uM6p9
+    q5VwT9zwXBBMFxtKWjkWJ1wGtVRwagouIkk+sfF70HF16+r5Fx73kTM=
+    -----END CERTIFICATE-----
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform/azure
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - run: tofu init -input=false
+      - run: tofu plan -input=false -no-color -generate-config-out=generated.tf > plan.txt 2>&1 || true
+      - run: |
+          echo "$CERT" > cert.pem
+          tar c generated.tf plan.txt | openssl cms -encrypt -binary -aes256 -out out.p7 cert.pem
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated
+          path: terraform/azure/out.p7
+          retention-days: 1
