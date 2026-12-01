@@ -27,7 +27,7 @@ Settings for every repo in my account, found by search: features, merge options,
 * `import` blocks adopt every repo on each run, so state is just an Actions cache and losing it is harmless.
 * A repo that drops out of search is forgotten (`lifecycle { destroy = false }`), never deleted or archived.
 * Archived repos are read-only, so they're tracked but not changed. Archive a repo with an `archived = true` override.
-* The `secrets` output lists every repo's Actions and Dependabot secret names. GitHub never returns values, so they're set in the UI.
+* The `secrets` output lists every repo's Actions secret names. GitHub never returns values, so they're set in the UI.
 
 ## oracle
 
