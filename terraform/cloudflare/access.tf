@@ -52,7 +52,7 @@ resource "cloudflare_zero_trust_access_identity_provider" "otp" {
 resource "cloudflare_zero_trust_access_service_token" "home_assistant" {
   account_id = local.account_id
   duration   = "8760h"
-  enabled    = true
+  enabled    = false
   name       = "home-assistant"
 }
 
