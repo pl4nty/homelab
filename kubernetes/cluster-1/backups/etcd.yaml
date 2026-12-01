@@ -25,6 +25,8 @@ spec:
         type: cronjob
         cronjob:
           schedule: "0 */6 * * *"
+          # each attempt takes a full snapshot, and the next run is at most 6h away
+          backoffLimit: 1
         pod:
           securityContext:
             runAsUser: 1000
