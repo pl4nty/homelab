@@ -13,6 +13,10 @@ resource "cloudflare_zero_trust_organization" "tplant" {
   name                      = "Tom's Lab"
   strict_service_token_auth = false
   warp_auth_non_browser_401 = false
+
+  lifecycle {
+    ignore_changes = [service_token_inactivity]
+  }
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "entra" {
@@ -49,11 +53,6 @@ resource "cloudflare_zero_trust_access_service_token" "home_assistant" {
   duration   = "8760h"
   enabled    = true
   name       = "home-assistant"
-
-  # bumping the version rotates the secret
-  lifecycle {
-    ignore_changes = [client_secret_version]
-  }
 }
 
 resource "cloudflare_zero_trust_access_service_token" "hister_candy" {
@@ -61,11 +60,6 @@ resource "cloudflare_zero_trust_access_service_token" "hister_candy" {
   duration   = "8760h"
   enabled    = true
   name       = "hister-candy"
-
-  # bumping the version rotates the secret
-  lifecycle {
-    ignore_changes = [client_secret_version]
-  }
 }
 
 resource "cloudflare_zero_trust_access_application" "kutt_create_admin" {
