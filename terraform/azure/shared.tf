@@ -1083,16 +1083,16 @@ resource "azapi_resource" "unzipeverything" {
     "hidden-link: /app-insights-resource-id"         = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/microsoft.insights/components/unzipeverything"
   }
 
-  identity {
-    type = "SystemAssigned"
-  }
-
   body = {
     kind = "functionapp"
     properties = {
       serverFarmId = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Web/serverfarms/UnzipEverythin-srv-nqwdm"
       httpsOnly    = false
     }
+  }
+
+  lifecycle {
+    ignore_changes = [identity]
   }
 }
 
