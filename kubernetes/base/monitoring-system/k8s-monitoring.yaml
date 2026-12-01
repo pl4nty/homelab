@@ -424,7 +424,9 @@ spec:
           - statefulset
         # etcd runs as a Talos service rather than a pod, so it's scraped by node. it serves plain
         # HTTP metrics on 2381 once talos/control-plane sets listen-metrics-urls.
-        # leader, size and disk latency only (eMMC and power loss, see the 2026-11-03 incident), ~130 series
+        # leader, size, quota and disk latency only (eMMC and power loss, see the 2026-11-03 incident), ~130 series.
+        # the job name and these series are what the Grafana Cloud etcd integration's alerts read. its gRPC
+        # and peer latency alerts stay quiet, since those series are dropped
         extraConfig: |-
           discovery.kubernetes "etcd" {
             role = "node"
@@ -463,7 +465,7 @@ spec:
           prometheus.relabel "etcd" {
             rule {
               source_labels = ["__name__"]
-              regex         = "up|etcd_server_has_leader|etcd_server_leader_changes_seen_total|etcd_server_proposals_failed_total|etcd_mvcc_db_total_size_in_(use_in_)?bytes|etcd_disk_(wal_fsync|backend_commit)_duration_seconds_(bucket|sum|count)"
+              regex         = "up|etcd_server_has_leader|etcd_server_leader_changes_seen_total|etcd_server_proposals_failed_total|etcd_server_quota_backend_bytes|etcd_network_peer_sent_failures_total|etcd_mvcc_db_total_size_in_(use_in_)?bytes|etcd_disk_(wal_fsync|backend_commit)_duration_seconds_(bucket|sum|count)"
               action        = "keep"
             }
 
