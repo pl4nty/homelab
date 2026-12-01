@@ -1,11 +1,12 @@
 resource "cloudflare_zero_trust_organization" "tplant" {
-  account_id                    = local.account_id
-  allow_authenticate_via_warp   = false
-  auth_domain                   = "tplant.cloudflareaccess.com"
-  auto_redirect_to_identity     = false
-  deny_unmatched_requests       = false
-  disable_end_user_app_creation = false
-  is_ui_read_only               = false
+  account_id                                  = local.account_id
+  allow_authenticate_via_warp                 = false
+  auth_domain                                 = "tplant.cloudflareaccess.com"
+  auto_redirect_to_identity                   = false
+  deny_unmatched_requests                     = false
+  deny_unmatched_requests_exempted_zone_names = []
+  disable_end_user_app_creation               = false
+  is_ui_read_only                             = false
   login_design = {
     background_color = "#000000"
   }
