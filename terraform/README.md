@@ -35,6 +35,7 @@ My Grafana Cloud stack: integrations, and the dashboards I made or imported by h
 
 * Integrations install their own dashboards and alert rules, so those are left out. Changing an integration reinstalls it, since Grafana has no in-place upgrade.
 * `import` blocks adopt the dashboards, so state is just a cache here too. Dashboards live in `dashboards/` as JSON, so export from the UI and paste over the file to keep edits.
+* Grafana-managed rules (the integrations') go to the default contact point. It reuses the Cloud Alertmanager's email address, which the Mimir rules already send to, so the address stays out of git.
 * CI uses an Admin service account token, the `TERRAFORM_GRAFANA_TOKEN` secret.
 
 ## oracle
