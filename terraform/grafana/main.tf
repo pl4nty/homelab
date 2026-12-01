@@ -22,4 +22,6 @@ variable "grafana_auth" {
 provider "grafana" {
   url  = "https://tplant.grafana.net"
   auth = var.grafana_auth
+  # app platform resources live in the stacks-<id> namespace
+  stack_id = 498421
 }
