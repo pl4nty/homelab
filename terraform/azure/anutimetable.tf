@@ -1,4 +1,5 @@
 resource "azurerm_application_insights" "anutimetable" {
+  sampling_percentage                  = 0
   application_type                     = "web"
   daily_data_cap_in_gb                 = 100
   daily_data_cap_notifications_enabled = true
@@ -72,9 +73,9 @@ resource "azurerm_static_web_app" "anutimetable_dot_com" {
   sku_size                           = "Free"
   sku_tier                           = "Free"
   tags = {
-    "hidden-link: /app-insights-conn-string"         = azurerm_application_insights.anutimetable.connection_string
-    "hidden-link: /app-insights-instrmentation-key"  = azurerm_application_insights.anutimetable.instrumentation_key
-    "hidden-link: /app-insights-instrumentation-key" = azurerm_application_insights.anutimetable.instrumentation_key
+    "hidden-link: /app-insights-conn-string"         = "InstrumentationKey=57fd01e6-533a-461a-83b4-2cfc66d0d279;IngestionEndpoint=https://australiacentral-0.in.applicationinsights.azure.com/;LiveEndpoint=https://australiacentral.livediagnostics.monitor.azure.com/"
+    "hidden-link: /app-insights-instrmentation-key"  = "57fd01e6-533a-461a-83b4-2cfc66d0d279"
+    "hidden-link: /app-insights-instrumentation-key" = "57fd01e6-533a-461a-83b4-2cfc66d0d279"
     "hidden-link: /app-insights-resource-id"         = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/anutimetable/providers/microsoft.insights/components/anutimetable"
   }
 

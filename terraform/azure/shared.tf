@@ -1,4 +1,5 @@
 # Azure only reads a VM's password at creation, and these VMs already exist
+
 resource "random_password" "vm" {
   length = 32
 }
@@ -150,6 +151,7 @@ resource "azurerm_ssh_public_key" "personal_payg" {
 }
 
 resource "azurerm_log_analytics_workspace" "law_shared" {
+  local_authentication_enabled            = true
   allow_resource_only_permissions         = true
   cmk_for_query_forced                    = false
   daily_quota_gb                          = -1
@@ -245,6 +247,7 @@ resource "azurerm_resource_group" "rg_sharedservices" {
 }
 
 resource "azurerm_application_insights" "unzipeverything" {
+  sampling_percentage                  = 0
   application_type                     = "web"
   daily_data_cap_in_gb                 = 100
   daily_data_cap_notifications_enabled = true
@@ -379,6 +382,7 @@ resource "azurerm_service_plan" "unzipeverything" {
 }
 
 resource "azurerm_application_insights" "appi_tenantlookup" {
+  sampling_percentage                  = 0
   application_type                     = "web"
   daily_data_cap_in_gb                 = 100
   daily_data_cap_notifications_enabled = true
@@ -435,6 +439,7 @@ resource "azurerm_windows_virtual_machine" "vm_shared_germany_win" {
     sku       = "win11-25h2-ent"
     version   = "latest"
   }
+  boot_diagnostics {}
 
   lifecycle {
     ignore_changes = [admin_password]
@@ -482,6 +487,7 @@ resource "azurerm_windows_virtual_machine" "vm_shared" {
     sku       = "win11-25h2-ent"
     version   = "latest"
   }
+  boot_diagnostics {}
 
   lifecycle {
     prevent_destroy = true
@@ -561,6 +567,7 @@ resource "azurerm_managed_disk" "vm_shared_germany_linux" {
 }
 
 resource "azurerm_storage_account" "unzipeverythingstgnqwdm" {
+  public_network_access             = "Enabled"
   access_tier                       = "Hot"
   account_kind                      = "StorageV2"
   account_replication_type          = "LRS"
@@ -674,6 +681,7 @@ resource "azurerm_linux_virtual_machine" "vm_shared_germany_linux" {
     sku       = "13-gen2"
     version   = "latest"
   }
+  boot_diagnostics {}
 }
 
 resource "azurerm_storage_account" "wingetselfhost" {
@@ -769,6 +777,7 @@ resource "azurerm_network_security_group" "vm_ctf_aucentral" {
 }
 
 resource "azurerm_storage_account" "cloudshelltplant" {
+  public_network_access             = "Enabled"
   access_tier                       = "Hot"
   account_kind                      = "StorageV2"
   account_replication_type          = "LRS"
@@ -836,6 +845,7 @@ resource "azurerm_network_security_group" "vm_ctf" {
 }
 
 resource "azurerm_storage_account" "dropzonefstgnqwdm" {
+  public_network_access             = "Enabled"
   access_tier                       = "Hot"
   account_kind                      = "StorageV2"
   account_replication_type          = "LRS"
@@ -1060,65 +1070,23 @@ resource "azurerm_key_vault" "kv_shared_aue" {
   }
 }
 
-resource "azurerm_windows_function_app" "unzipeverything" {
-  builtin_logging_enabled                  = true
-  client_certificate_enabled               = false
-  client_certificate_mode                  = "Required"
-  content_share_force_disabled             = false
-  enabled                                  = true
-  end_to_end_tls_encryption_enabled        = false
-  ftp_publish_basic_authentication_enabled = true
-  functions_extension_version              = "~4"
-  https_only                               = false
-  location                                 = "australiaeast"
-  name                                     = "unzipeverythingnqwdm"
-  public_network_access_enabled            = true
-  resource_group_name                      = azurerm_resource_group.rg_sharedservices.name
-  service_plan_id                          = azurerm_service_plan.unzipeverything.id
-  storage_account_name                     = "unzipeverythingstgnqwdm"
-  storage_uses_managed_identity            = false
-  tags = {
-    "hidden-link: /app-insights-conn-string"         = azurerm_application_insights.unzipeverything.connection_string
-    "hidden-link: /app-insights-instrumentation-key" = azurerm_application_insights.unzipeverything.instrumentation_key
-    "hidden-link: /app-insights-resource-id"         = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/microsoft.insights/components/unzipeverything"
-  }
-  virtual_network_backup_restore_enabled         = false
-  vnet_image_pull_enabled                        = false
-  webdeploy_publish_basic_authentication_enabled = true
-  auth_settings {
-    enabled             = false
-    token_store_enabled = false
-  }
+# azurerm's function app shows app settings, and their secrets, in plans
+resource "azapi_resource" "unzipeverything" {
+  type      = "Microsoft.Web/sites@2024-11-01"
+  name      = "unzipeverythingnqwdm"
+  parent_id = azurerm_resource_group.rg_sharedservices.id
+  location  = "australiaeast"
+
   identity {
     type = "SystemAssigned"
   }
-  site_config {
-    always_on                        = false
-    app_scale_limit                  = 200
-    default_documents                = ["Default.htm", "Default.html", "Default.asp", "index.htm", "index.html", "iisstart.htm", "default.aspx", "index.php"]
-    ftps_state                       = "FtpsOnly"
-    http2_enabled                    = false
-    load_balancing_mode              = "LeastRequests"
-    managed_pipeline_mode            = "Integrated"
-    minimum_tls_version              = "1.2"
-    remote_debugging_enabled         = false
-    runtime_scale_monitoring_enabled = false
-    scm_minimum_tls_version          = "1.2"
-    scm_use_main_ip_restriction      = false
-    use_32_bit_worker                = true
-    vnet_route_all_enabled           = false
-    websockets_enabled               = false
-    worker_count                     = 1
-    application_stack {
-      dotnet_version = "v4.0"
-    }
-  }
-  sticky_settings {
-    app_setting_names = ["APPINSIGHTS_INSTRUMENTATIONKEY", "APPLICATIONINSIGHTS_CONNECTION_STRING ", "APPINSIGHTS_PROFILERFEATURE_VERSION", "APPINSIGHTS_SNAPSHOTFEATURE_VERSION", "ApplicationInsightsAgent_EXTENSION_VERSION", "XDT_MicrosoftApplicationInsights_BaseExtensions", "DiagnosticServices_EXTENSION_VERSION", "InstrumentationEngine_EXTENSION_VERSION", "SnapshotDebugger_EXTENSION_VERSION", "XDT_MicrosoftApplicationInsights_Mode", "XDT_MicrosoftApplicationInsights_PreemptSdk", "APPLICATIONINSIGHTS_CONFIGURATION_CONTENT", "XDT_MicrosoftApplicationInsightsJava", "XDT_MicrosoftApplicationInsights_NodeJS"]
-  }
 
-  lifecycle {
-    ignore_changes = [app_settings]
+  body = {
+    kind = "functionapp"
+    properties = {
+      serverFarmId = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Web/serverfarms/UnzipEverythin-srv-nqwdm"
+      httpsOnly    = false
+    }
   }
 }
 
@@ -1333,6 +1301,6 @@ import {
 }
 
 import {
-  to = azurerm_windows_function_app.unzipeverything
+  to = azapi_resource.unzipeverything
   id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Web/sites/unzipeverythingnqwdm"
 }
