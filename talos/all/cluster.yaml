@@ -12,6 +12,11 @@ url: tcp://192.168.1.131:30544/
 ---
 apiVersion: v1alpha1
 kind: KubeletConfig
+config:
+  # kubelet only starts image GC at 85% disk usage, the same point its eviction threshold
+  # (imagefs.available < 15%) sets DiskPressure and evicts pods
+  imageGCHighThresholdPercent: 75
+  imageGCLowThresholdPercent: 65
 extraArgs:
   rotate-server-certificates: "true"
 ---
