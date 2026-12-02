@@ -66,12 +66,15 @@ spec:
               - --private
               # backup size becoming pretty large...
               - --fork
+              # git lfs fetch --all rereads this fork's 26G pack every night, 1-3TB from disk, and it holds no LFS files
+              - --exclude
+              - azure-docs
               - --releases
               - --attachments
-            # git holds 2.1-2.7 GiB, with nothing reserved on the node. the limit is a guard, the page cache above it is reclaimed
+            # git holds up to 0.7 GiB. the limit keeps a repo that outgrows the page cache from thrashing the whole node
             resources:
               requests:
-                memory: 3Gi
+                memory: 1Gi
               limits:
                 memory: 4Gi
     persistence:
