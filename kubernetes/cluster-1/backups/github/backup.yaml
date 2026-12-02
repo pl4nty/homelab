@@ -67,6 +67,13 @@ spec:
               - --fork
               - --releases
               - --attachments
+            # git holds 2.1-2.6 GiB and the page cache took the pod to 5.8 GiB, with nothing reserved on the node.
+            # the limit makes the kernel reclaim this job's own cache before the node's
+            resources:
+              requests:
+                memory: 3Gi
+              limits:
+                memory: 4Gi
     persistence:
       config:
         retain: true
