@@ -22,7 +22,8 @@ spec:
             node.longhorn.io/create-default-disk: config
         type: cronjob
         cronjob:
-          schedule: "0 0 * * *"
+          # starts after the Longhorn and CNPG backups, which take the first hour from 00:00
+          schedule: "0 2 * * *"
           # a full run takes ~4.5-5h, so with 6h a single retry (DNS blip, GitHub 422)
           # restarted from scratch and always hit the deadline. 20h still ends before the next run
           activeDeadlineSeconds: 72000
@@ -67,8 +68,7 @@ spec:
               - --fork
               - --releases
               - --attachments
-            # git holds 2.1-2.6 GiB and the page cache took the pod to 5.8 GiB, with nothing reserved on the node.
-            # the limit makes the kernel reclaim this job's own cache before the node's
+            # git holds 2.1-2.7 GiB, with nothing reserved on the node. the limit is a guard, the page cache above it is reclaimed
             resources:
               requests:
                 memory: 3Gi
