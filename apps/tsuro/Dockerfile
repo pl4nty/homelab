@@ -1,4 +1,4 @@
-FROM gradle:9.8.2-jdk17@sha256:55af4a989cc9188c19668b32e52bbd2a0c801da3b849a6e8f5a25e2134845bf5 AS build
+FROM gradle:9.9.2-jdk17@sha256:d66c9f700fc22daad6c5f1f03e34c5e46e7ae95f575e8ae26e08a6939963ae04 AS build
 WORKDIR /app
 
 # only the paths the old .dockerignore allowed
