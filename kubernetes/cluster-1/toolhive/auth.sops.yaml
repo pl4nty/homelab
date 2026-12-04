@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: toolhive-auth
+  namespace: toolhive-system
+type: Opaque
+stringData:
+  signing-key: ENC[AES256_GCM,data:XghcCbfHHL89w1ZxYHM4Rb7H7NXiDBXmt4QIDEky9HNgE+lWz3ZgPLVV6OhZgaITyO2hQIOWKpIgkH+ZAV+7T9S51PP2D5TMqKmZKF/JY6Ec0ih+M2ZQSDP8AS5tjt/vlq1Xs3soQLLYDn+OnO+useykxIGRW8rrp9gZ15tGPjfTTu9/SyckKXoX/UIoUwEr4LCAU7KcVRZpAJDeA6eeTB89UAHSVoMvM0eSAQfswvAa+0NrFyiLnJyUVTjDzaG4vEIUUFZSp6fkVo1EMMcPgEJlg3iHDhXzu+fO8viyVGmzHXkM6Y3Ab6I9zqc71b/l/Q==,iv:qqsnhrW+zXwoR+33aOMefvuWKhMuio5MajqKiySoYRg=,tag:up7FGSrNb7X8Z4NmfwImcA==,type:str]
+  hmac-secret: ENC[AES256_GCM,data:4YZMg0Me4QZkTH90rManeSmnOZvSOxEFHlHXL5CBrrjtwXZilMG7GOT6dgACQWn15MrS9ckeGo4UP+NFWumdOg==,iv://EHUI7KcTVXrRrebq8EuKcKCnzt6hKdclHFPq5eiz4=,tag:DKufhO33eEoDeqmZT8irew==,type:str]
+  redis-password: ENC[AES256_GCM,data:x7GQikQXdau3GChSCCS9kiXVTyan7Ho+2BhyrJVZuby6C0bbBIeXzG+yRw==,iv:XbXI/zfZvG1zLsliol4nDmxmxAjWSRDR93CLXfVgp2E=,tag:JL3Co1MCe1waIBwAkS7pXw==,type:str]
+sops:
+  age:
+    - recipient: age18k9804sxqzuxn3pka0x6rgdqp0g7gm7w99g4lu43meqkl9s8lvrsl6n0vh
+      enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBnaFoxaEJuNzBSdEswcGRt
+        RVM4TkhNYWRNbTVIKzNmNkdIN3dUc2pRblFFCnRxY1dYa1c0anJJUjlPV1g5Vmoy
+        bVMxb09nQ3NTajQzVUlSQTdVZUpOZUEKLS0tIEpBc21aam9DbXhCUFNaQm9EVTN1
+        QjArazhTR3RVcHhHaFJHUnp3V05MZ2cKFrrFfNVkb/HXAPU+LbFeOJllDyTE2Fo8
+        cMLZhKhSD3gqWXG5wkUovk2ndXzfPqkVjIYcEHN3YevGDaub/47XzQ==
+        -----END AGE ENCRYPTED FILE-----
+  lastmodified: "2026-11-29T07:02:46Z"
+  mac: ENC[AES256_GCM,data:bc0ZDwyiMN2a/GRATBwwrEbKxTjTkGpLHL2e3pjJ7bWqH4qd2I1yKjqxhHH2wkhmzlTij+Uak/jvimFcx5AxKq6UN99uiw2l2Cl2PX+YHBUWJ5qozfc2e3GXHxZRi/2V89K8ikEU+vQRRiL9bRD4b1YvZye8N2DM6Ri7LgpZlDY=,iv:Tme/BV9GUEy55iWNfCOhu79o6MrL61mg3ddOKUpF26M=,tag:giVZH/ZrktuggDbfRiQKFw==,type:str]
+  encrypted_regex: ^(data|stringData)$
+  version: 3.11.0

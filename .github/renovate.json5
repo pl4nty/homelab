@@ -26,9 +26,6 @@
   lockFileMaintenance: {
     enabled: true,
     automerge: true,
-    schedule: [
-      '* * * * 0,6',
-    ],
   },
   suppressNotifications: [
     'prIgnoreNotification',
@@ -100,6 +97,18 @@
       ],
       datasourceTemplate: 'github-releases',
       versioningTemplate: 'semver',
+    },
+    {
+      customType: 'regex',
+      description: 'Process raw GitHub URLs pinned to a commit',
+      managerFilePatterns: [
+        '/kubernetes/[^.]+\\.ya?ml$/',
+      ],
+      matchStrings: [
+        '# renovate: branch=(?<currentValue>\\S+)\n- https:\\/\\/raw.githubusercontent.com\\/(?<depName>[\\w\\d\\-_]+\\/[\\w\\d\\-_]+)\\/(?<currentDigest>[0-9a-f]{40})\\/',
+      ],
+      datasourceTemplate: 'git-refs',
+      packageNameTemplate: 'https://github.com/{{{depName}}}',
     },
     {
       customType: 'regex',

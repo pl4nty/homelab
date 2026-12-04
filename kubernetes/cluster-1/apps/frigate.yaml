@@ -17,10 +17,8 @@ spec:
         # RWO volumes can't attach to two nodes during a rollout
         strategy: Recreate
         pod:
-          # RKNN detection and RKMPP decoding need the RK3588 NPU and VPU
-          nodeSelector:
-            kubernetes.io/arch: arm64
-            topology.kubernetes.io/region: home
+          # Kubernetes only unmasks /proc in a user namespace
+          hostUsers: false
         containers:
           main:
             image: &image
@@ -29,8 +27,8 @@ spec:
             env:
               TZ: ${TIMEZONE}
             securityContext:
-              # the NPU and VPU device nodes and an unmasked /proc/device-tree, as with Jellyfin
-              privileged: true
+              # MPP reads /proc/device-tree/compatible to pick the RK3588 codecs
+              procMount: Unmasked
             probes:
               liveness: &probe
                 enabled: true
@@ -52,6 +50,10 @@ spec:
                 memory: 1Gi
               limits:
                 memory: 4Gi
+                devic.es/rk-mpp: 1
+                devic.es/rk-rga: 1
+                devic.es/dma-heap: 1
+                devic.es/rknpu: 1
         initContainers:
           # the UI edits config.yml, so only a new volume gets this one
           config:
@@ -141,12 +143,3 @@ spec:
         sizeLimit: 512Mi
         globalMounts:
           - path: /dev/shm
-      # MPP uses DMA heaps only when all four of the vendor kernel's exist, and mainline only has system
-      dma-heap:
-        type: hostPath
-        hostPath: /dev/dma_heap/system
-        hostPathType: CharDevice
-        globalMounts:
-          - path: /dev/dma_heap/system-dma32
-          - path: /dev/dma_heap/system-uncached
-          - path: /dev/dma_heap/system-uncached-dma32

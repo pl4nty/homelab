@@ -1,0 +1,23 @@
+kind: Secret
+apiVersion: v1
+metadata:
+  name: recyclarr
+  namespace: default
+type: Opaque
+stringData:
+  api-key: ENC[AES256_GCM,data:ag/RHhsOtgYAjdqEz262prN6TLZWKdygW1BlUrJ4YNH4hxHPKefSN0bIvYfwR3FtPsvXTzidQCaJ807WAGoTrg==,iv:2BK+ISJ8AxnIxK3j/OTvBlJIpLaOMm3Bq+rWTfG9Lpw=,tag:aVY/PMEdZnkV6lAMmmaPvg==,type:str]
+sops:
+  age:
+    - recipient: age18k9804sxqzuxn3pka0x6rgdqp0g7gm7w99g4lu43meqkl9s8lvrsl6n0vh
+      enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB3MXFwQm5ILzYyS0QzTVZx
+        VURlWVdXd1FTZGRqZXo5N0JvK0NpdlVXNTBjCmkrYklZS3Rldm15bzdXZHo0QlAy
+        cnp2aTdxVVd0a1lHMHFyZTlJamFJMncKLS0tIDFadkRLcmwxaWpPVTFCN0xLZ0ly
+        ZWFIazF0RWlLelVOMkIrMzRHVWhSNEEKE861uygerj5YlpyV7nZIm6Gly9UY9GP3
+        rkiykvL0/gTk+XATxLd4gyPUTg4dMnIxlCaoN/YuCFayb++z5n7ZhA==
+        -----END AGE ENCRYPTED FILE-----
+  lastmodified: "2026-11-29T09:47:55Z"
+  mac: ENC[AES256_GCM,data:iv5qs/YcG0L8w8pBFL7DJJSzp17ivhYlgAZjWwcbqdI1jfrgJpTrClyu3JQhcFgQf4lmIE8CWud4POzlIcPOHHnLzia4z3BuGb+20JegpQ4Ppu4UgSn8t2C3bYKaxhxssMG+s7YQA3s7HeqLcqusA97/1V0lBreWVrL/xeX/x/k=,iv:SdlcCEO2p3H2ct/znn8qDOnYi+uewMDp2TWkD2tbsGM=,tag:RpqfuMT0q2VJRbBo0pALAQ==,type:str]
+  encrypted_regex: ^(data|stringData)$
+  version: 3.12.2

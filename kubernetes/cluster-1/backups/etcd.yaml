@@ -25,6 +25,8 @@ spec:
         type: cronjob
         cronjob:
           schedule: "0 */6 * * *"
+          # each attempt takes a full snapshot, and the next run is at most 6h away
+          backoffLimit: 1
         pod:
           securityContext:
             runAsUser: 1000
@@ -36,7 +38,7 @@ spec:
           main:
             image:
               repository: ghcr.io/siderolabs/talos-backup
-              tag: v0.1.0-beta.3@sha256:05c86663b251a407551dc948097e32e163a345818117eb52c573b0447bd0c7a7
+              tag: v0.1.0@sha256:3635df0be0862d71bba7a34dca3e7f7c790887f5c5d0129002191c4c2d92dd15
             command: [/talos-backup]
             workingDir: /tmp
             env:
@@ -47,6 +49,8 @@ spec:
               CUSTOM_S3_ENDPOINT: https://s3.us-west-004.backblazeb2.com
               # sops recipient, so the repo age key decrypts snapshots
               AGE_X25519_PUBLIC_KEY: age18k9804sxqzuxn3pka0x6rgdqp0g7gm7w99g4lu43meqkl9s8lvrsl6n0vh
+              # zstd before age. the db file is ~300MB with ~75MB in use
+              ENABLE_COMPRESSION: "true"
               AWS_ACCESS_KEY_ID:
                 valueFrom:
                   secretKeyRef:
@@ -62,7 +66,7 @@ spec:
               readOnlyRootFilesystem: true
               capabilities:
                 drop: [ALL]
-            # the snapshot and its encrypted copy land in /tmp, past the namespace's 100Mi default.
+            # the snapshot and its compressed and encrypted copies land in /tmp, past the namespace's 100Mi default.
             # etcd's 2 GiB quota bounds the snapshot
             resources:
               requests:

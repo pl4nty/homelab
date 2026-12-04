@@ -83,7 +83,7 @@ spec:
       # only the series the alerts below read. KubePersistentVolumeFillingUp covers database size
       metricRelabelings:
         - sourceLabels: [__name__]
-          regex: cnpg_collector_up|barman_cloud_cloudnative_pg_io_(last_available_backup_timestamp|last_failed_backup_timestamp)|cnpg_pg_replication_(lag|streaming_replicas)|cnpg_pg_stat_archiver_(failed_count|seconds_since_last_archival)
+          regex: cnpg_collector_(up|pg_wal_archive_status)|barman_cloud_cloudnative_pg_io_(last_available_backup_timestamp|last_failed_backup_timestamp)|cnpg_pg_replication_(lag|streaming_replicas)|cnpg_pg_stat_archiver_(failed_count|seconds_since_last_archival)
           action: keep
         # cnpg_collector_up's own cluster label (the CNPG cluster, already in cnpg_io_cluster) would
         # otherwise beat the Kubernetes cluster name, and the rules' cluster matcher would skip it
@@ -127,13 +127,17 @@ spec:
           annotations:
             summary: Latest Postgres backup failed.
             description: The most recent backup of {{ $labels.namespace }}/{{ $labels.cnpg_io_cluster }} failed. Check `kubectl get backups -n {{ $labels.namespace }}`.
-        # archive_timeout only switches WAL that has writes, so a quiet database (miniflux: gaps of 2-7h)
-        # goes hours without archiving. Failures show up in failed_count; the age check only catches
-        # a hung archiver, and the daily base backup forces a WAL switch, so allow a day.
+        # archive_timeout only switches WAL that has writes, so a quiet database (miniflux: gaps of 2-7h,
+        # airtrail: days) goes a long time without archiving. Failures show up in failed_count; the age
+        # check only catches a hung archiver, so it also needs a segment that is waiting.
         # the archiver metrics only come from the primary
         - alert: CNPGWALArchivingFailing
           expr: |
-            max by (cluster, namespace, cnpg_io_cluster) (cnpg_pg_stat_archiver_seconds_since_last_archival) > 86400
+            (
+              max by (cluster, namespace, cnpg_io_cluster) (cnpg_pg_stat_archiver_seconds_since_last_archival) > 3600
+              and
+              max by (cluster, namespace, cnpg_io_cluster) (cnpg_collector_pg_wal_archive_status{value="ready"}) > 0
+            )
             or
             sum by (cluster, namespace, cnpg_io_cluster) (increase(cnpg_pg_stat_archiver_failed_count[15m])) > 0
           for: 15m

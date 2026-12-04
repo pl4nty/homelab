@@ -50,7 +50,7 @@ spec:
       - name: OTEL_EXPORTER_OTLP_ENDPOINT
         value: http://k8s-monitoring-alloy-receiver.monitoring-system:4318
   nodejs:
-    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs:0.83.1@sha256:22734aaa85ae9fca5a6ee8766cf748b1cd39708b88a76ff0a1c3995e7fe31145
+    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs:0.83.1@sha256:05272d1e22ffcc09eb15344e89de62947256107fb3d8c59a453eff21e3ff4932
     resourceRequirements: *agent-resources
     env:
       # the sdk-node register hook exports http/protobuf by default
@@ -79,9 +79,9 @@ spec:
       - name: OTEL_EXPORTER_OTLP_ENDPOINT
         value: http://k8s-monitoring-alloy-receiver.monitoring-system:4318
   apacheHttpd:
-    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:75078aca4e3b8d5ac94ffcf011abb4e8cf45ed8f666f47bcfb75ec0ef66f0549
+    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:86cf9e3f064f5440ae65dd5e2947d3b8c7b136d207a2b2bfb5a8cd2c9f444915
   nginx:
-    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:75078aca4e3b8d5ac94ffcf011abb4e8cf45ed8f666f47bcfb75ec0ef66f0549
+    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:86cf9e3f064f5440ae65dd5e2947d3b8c7b136d207a2b2bfb5a8cd2c9f444915
     attrs:
       - name: NginxModuleTraceAsError
         value: "OFF"

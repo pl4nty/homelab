@@ -83,9 +83,10 @@ spec:
           annotations:
             summary: A drive reported new unrecovered media errors.
             description: '{{ $labels.device }} on {{ $labels.instance }} logged new NVMe media errors in the last hour, which are data integrity failures the drive couldn''t correct.'
-        # vendor estimate of rated endurance used. it can go past 100
+        # vendor estimate of rated endurance used. it can go past 100.
+        # the pod label and the scrape gap made a new alert every time the exporter restarted
         - alert: DiskWearHigh
-          expr: smartctl_device_percentage_used >= 80
+          expr: max by (cluster, instance, device) (last_over_time(smartctl_device_percentage_used[15m])) >= 80
           labels:
             severity: warning
           annotations:

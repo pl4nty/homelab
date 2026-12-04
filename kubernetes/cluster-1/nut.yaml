@@ -42,24 +42,23 @@ spec:
                   initialDelaySeconds: 60
                   periodSeconds: 30
                   failureThreshold: 4
-            securityContext:
-              # raw USB access to a device that can be replugged under a new path
-              privileged: true
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+                # they call initgroups even when staying root
+                add: [SETUID, SETGID]
             resources:
               requests:
                 cpu: 5m
                 memory: 16Mi
               limits:
                 memory: 64Mi
+                devic.es/eaton-ups: 1
           upsd:
             image: *image
             command: [/usr/sbin/upsd, -F, -u, root]
-            securityContext: &securityContext
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop: [ALL]
-                # both call initgroups even when staying root
-                add: [SETUID, SETGID]
+            securityContext: *securityContext
             resources: &resources
               requests:
                 cpu: 5m
@@ -125,13 +124,6 @@ spec:
               - path: /run/nut
             upsd: *run
             upsmon: *run
-      usb:
-        type: hostPath
-        hostPath: /dev/bus/usb
-        advancedMounts:
-          nut:
-            driver:
-              - path: /dev/bus/usb
     configMaps:
       config:
         data:
