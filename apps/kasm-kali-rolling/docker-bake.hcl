@@ -1,6 +1,6 @@
 target "default" {
   contexts = {
     # renovate: branch=master
-    rsactftool = "https://github.com/RsaCtfTool/RsaCtfTool.git#819026111b816278fbd589b87e03b48dc73a4b72"
+    rsactftool = "https://github.com/RsaCtfTool/RsaCtfTool.git#a51e0470bcfcf1d9c1109484eec78c91f1eccfa9"
   }
 }
