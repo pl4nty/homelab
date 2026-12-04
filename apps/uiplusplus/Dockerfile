@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tzdata-legacy
 RUN bundle exec jekyll build --source website --destination _site
 
 # Use the static web server image to serve the built files
-FROM joseluisq/static-web-server:2.44.2@sha256:23be6c04d474979d6e738081918f5874f88502a150d1123fd000719101a0f05c
+FROM joseluisq/static-web-server:2.44.3@sha256:ccf2d666ffe5f8ef2ec96bc40f07757605998c04b78f7d8fdb98a584dd4f5717
 
 # Copy the built site to the public directory
 COPY --from=build /usr/src/app/_site /public
