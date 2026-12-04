@@ -58,7 +58,7 @@ spec:
         value: http://k8s-monitoring-alloy-receiver.monitoring-system:4318
   python:
     # 0.39b0 had no musl build (hyperglass uses otel-python-platform: musl)
-    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python:0.66b2@sha256:077d9a66387e611aaa1a2165c987cd0935dfe23a309722d257bb5edad6f6a94c
+    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python:0.66b2@sha256:6d66475844ad43a6ce153f55109496660a1958f74c2e61372c977431d31aa459
     resourceRequirements: *agent-resources
     env:
       # Required if endpoint is set to 4317.
@@ -79,9 +79,9 @@ spec:
       - name: OTEL_EXPORTER_OTLP_ENDPOINT
         value: http://k8s-monitoring-alloy-receiver.monitoring-system:4318
   apacheHttpd:
-    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:86cf9e3f064f5440ae65dd5e2947d3b8c7b136d207a2b2bfb5a8cd2c9f444915
+    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:12faed2f549c65b9ecd1597fa85a5d0ef456d764f26ed6b809589b3d4de87309
   nginx:
-    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:86cf9e3f064f5440ae65dd5e2947d3b8c7b136d207a2b2bfb5a8cd2c9f444915
+    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:12faed2f549c65b9ecd1597fa85a5d0ef456d764f26ed6b809589b3d4de87309
     attrs:
       - name: NginxModuleTraceAsError
         value: "OFF"

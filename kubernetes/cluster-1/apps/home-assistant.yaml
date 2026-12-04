@@ -28,7 +28,7 @@ spec:
           main:
             image: &image
               repository: ghcr.io/home-assistant/home-assistant
-              tag: 2026.11.2@sha256:493a07e8f6530fc640223f4a0a5248f20a61ca2f718bb1d31efbf08a2c5ea28f
+              tag: 2026.12.0@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6
             env:
               # the recorder writes every state change to SQLite, which would flood the traces.
               # 2026.11 aliases httpx to httpx2 on startup and exits if httpx is already imported.

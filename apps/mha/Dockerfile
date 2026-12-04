@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM node:26.13.1@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac AS build
+FROM --platform=$BUILDPLATFORM node:26.13.1@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae94996 AS build
 WORKDIR /app
 
 # puppeteer dependency can't install ARM chromium by default
@@ -13,6 +13,7 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 COPY --from=src package*.json ./
+COPY --from=src tasks/prepareDependencies.ts tasks/
 RUN --mount=type=cache,id=npm,target=/root/.npm npm ci
 
 COPY --from=src . .
