@@ -1,4 +1,4 @@
-FROM steamcmd/steamcmd:ubuntu-24@sha256:c15bd18fbf132dfc802078a3aaf020e8c5618af422aefec29dc0000c102d803f AS steamclient
+FROM steamcmd/steamcmd:ubuntu-24@sha256:4f127783a065457981f15589b08ceaf15fea74a03da48cc54a4adfce8dd9d12c AS steamclient
 # app 1007 is the Steamworks SDK redistributable, which has the steamclient.so game servers load
 RUN steamcmd +force_install_dir /redist +login anonymous +app_update 1007 validate +quit
 
