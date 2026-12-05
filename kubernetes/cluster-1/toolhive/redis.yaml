@@ -16,8 +16,11 @@ kind: StatefulSet
 metadata:
   name: redis
   namespace: toolhive-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   serviceName: redis
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
       app: redis
