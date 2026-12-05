@@ -106,10 +106,19 @@ spec:
           main:
             main:
               - path: /data
-      # cabextract input and DuckDB spill files
+      # cabextract input and DuckDB spill files. a volume per pod instead of an emptyDir, so the spill doesn't
+      # count against the pod's ephemeral-storage limit or fill the node's disk. longhorn-local as it's scratch
       tmp:
-        type: emptyDir
-        sizeLimit: 4Gi
+        type: custom
+        volumeSpec:
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes: [ReadWriteOnce]
+                storageClassName: longhorn-local
+                resources:
+                  requests:
+                    storage: 4Gi
         advancedMounts:
           main:
             main:
