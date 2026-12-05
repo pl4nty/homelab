@@ -28,9 +28,9 @@
     "regenerator-runtime": "0.14.1"
   },
   "devDependencies": {
-    "@babel/core": "8.1.4",
-    "@babel/preset-env": "8.1.4",
-    "@babel/preset-typescript": "8.0.7",
+    "@babel/core": "8.1.5",
+    "@babel/preset-env": "8.1.5",
+    "@babel/preset-typescript": "8.1.5",
     "@types/mathjax": "0.0.40",
     "@types/office-js": "1.0.618",
     "@types/office-runtime": "1.0.40",
