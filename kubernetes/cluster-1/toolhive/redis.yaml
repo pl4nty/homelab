@@ -40,7 +40,7 @@ spec:
       containers:
       - name: redis
         image: docker.io/library/redis:8.10.3-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
-        args: [--requirepass, $(REDIS_PASSWORD), --appendonly, "yes"]
+        args: [--requirepass, $(REDIS_PASSWORD), --appendonly, "yes", --aof-load-corrupt-tail-max-size, "4194304"]
         env:
         - name: REDIS_PASSWORD
           valueFrom:
