@@ -33,12 +33,15 @@ spec:
               # Store hardware identity the Apple account already knows
               MAC_ADDRESS: "09:26:2E:B0:AF:06"
               CACHE_TTL: 24h
-            # downloads whole IPAs to /tmp, past the namespace's 100Mi LimitRange default
+            # downloads whole IPAs to /tmp, past the namespace's 100Mi LimitRange default.
+            # the Store emulator takes up to 1.4 GiB within seconds of a download, so the node has to keep it free
             resources:
               requests:
                 ephemeral-storage: 100Mi
+                memory: 1536Mi
               limits:
                 ephemeral-storage: 4Gi
+                memory: 2Gi
             envFrom:
               - secretRef:
                   name: ipa-web
