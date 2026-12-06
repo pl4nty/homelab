@@ -22,7 +22,8 @@ spec:
             node.longhorn.io/create-default-disk: config
         type: cronjob
         cronjob:
-          schedule: "0 0 * * *"
+          # starts after the Longhorn and CNPG backups, which take the first hour from 00:00
+          schedule: "0 2 * * *"
           # a full run takes ~4.5-5h, so with 6h a single retry (DNS blip, GitHub 422)
           # restarted from scratch and always hit the deadline. 20h still ends before the next run
           activeDeadlineSeconds: 72000
@@ -65,8 +66,17 @@ spec:
               - --private
               # backup size becoming pretty large...
               - --fork
+              # git lfs fetch --all rereads this fork's 26G pack every night, 1-3TB from disk, and it holds no LFS files
+              - --exclude
+              - azure-docs
               - --releases
               - --attachments
+            # git holds up to 0.7 GiB. the limit keeps a repo that outgrows the page cache from thrashing the whole node
+            resources:
+              requests:
+                memory: 1Gi
+              limits:
+                memory: 4Gi
     persistence:
       config:
         retain: true
