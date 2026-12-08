@@ -1,0 +1,35 @@
+# Talos's CoreDNS, one replica per region, and pods resolve through their own region's replica, so
+# talos-oci-a1 keeps resolving when the home site is offline. Talos applies its bootstrap manifests
+# with server-side apply and only owns the fields it sets, which don't include these. These are
+# partial objects that Talos owns the rest of, so merge them and never prune
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coredns
+  namespace: kube-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    kustomize.toolkit.fluxcd.io/ssa: Merge
+spec:
+  template:
+    spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/region
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            k8s-app: kube-dns
+        matchLabelKeys:
+        - pod-template-hash
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kube-dns
+  namespace: kube-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    kustomize.toolkit.fluxcd.io/ssa: Merge
+spec:
+  trafficDistribution: PreferSameZone
