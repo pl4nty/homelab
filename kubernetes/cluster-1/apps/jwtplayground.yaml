@@ -13,6 +13,8 @@ spec:
     name: app-template
   values:
     defaultPodOptions:
+      nodeSelector:
+        topology.kubernetes.io/region: ap-sydney-1
       tolerations:
       - key: topology.kubernetes.io/region
         operator: Exists
@@ -49,7 +51,7 @@ spec:
       main:
         parentRefs:
           - namespace: default
-            name: ${CLUSTER_NAME}
+            name: ${CLUSTER_NAME}-oracle
         hostnames:
           - jwtms${APP_SUFFIX:=}.${PUBLIC_DOMAIN}
         rules:
