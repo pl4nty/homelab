@@ -52,3 +52,8 @@ podSubnets:
 serviceSubnets:
   - 10.96.0.0/12
   - fd11:bb51:15bd:100::/112
+---
+# Flux runs CoreDNS instead, see kubernetes/cluster-1/system/coredns.yaml
+apiVersion: v1alpha1
+kind: KubeCoreDNSConfig
+enabled: false
