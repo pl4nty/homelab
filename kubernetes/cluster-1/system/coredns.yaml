@@ -26,25 +26,26 @@ spec:
       !object.spec.template.spec.topologySpreadConstraints.exists(c, c.topologyKey == "topology.kubernetes.io/region")
   failurePolicy: Ignore
   reinvocationPolicy: Never
-  variables:
-  - name: constraint
-    expression: >
-      Object.spec.template.spec.topologySpreadConstraints{
-        maxSkew: 1,
-        topologyKey: "topology.kubernetes.io/region",
-        whenUnsatisfiable: "DoNotSchedule",
-        labelSelector: Object.spec.template.spec.topologySpreadConstraints.labelSelector{
-          matchLabels: {"k8s-app": "kube-dns"}
-        },
-        matchLabelKeys: ["pod-template-hash"]
-      }
   mutations:
   - patchType: JSONPatch
     jsonPatch:
       expression: >
-        has(object.spec.template.spec.topologySpreadConstraints) ?
-        [JSONPatch{op: "add", path: "/spec/template/spec/topologySpreadConstraints/-", value: variables.constraint}] :
-        [JSONPatch{op: "add", path: "/spec/template/spec/topologySpreadConstraints", value: [variables.constraint]}]
+        (has(object.spec.template.spec.topologySpreadConstraints) ? [] : [
+          JSONPatch{op: "add", path: "/spec/template/spec/topologySpreadConstraints", value: []}
+        ]) + [
+          JSONPatch{
+            op: "add", path: "/spec/template/spec/topologySpreadConstraints/-",
+            value: Object.spec.template.spec.topologySpreadConstraints{
+              maxSkew: 1,
+              topologyKey: "topology.kubernetes.io/region",
+              whenUnsatisfiable: "DoNotSchedule",
+              labelSelector: Object.spec.template.spec.topologySpreadConstraints.labelSelector{
+                matchLabels: {"k8s-app": "kube-dns"}
+              },
+              matchLabelKeys: ["pod-template-hash"]
+            }
+          }
+        ]
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicyBinding
