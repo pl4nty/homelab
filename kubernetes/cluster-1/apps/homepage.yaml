@@ -15,6 +15,8 @@ spec:
         name: homepage
         namespace: flux-system
   values:
+    nodeSelector:
+      topology.kubernetes.io/region: ap-sydney-1
     tolerations:
     - key: topology.kubernetes.io/region
       operator: Exists
@@ -165,7 +167,7 @@ metadata:
     kustomize.toolkit.fluxcd.io/ssa: ${APP_SSA:=Ignore}
 spec:
   parentRefs:
-  - name: ${CLUSTER_NAME}
+  - name: ${CLUSTER_NAME}-oracle
     namespace: default # TODO patch operator line 93 to detect default ns
   hostnames:
   - lab${APP_SUFFIX:=}.${PUBLIC_DOMAIN}
