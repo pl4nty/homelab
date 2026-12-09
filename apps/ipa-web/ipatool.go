@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -59,6 +60,10 @@ func (m fixedMachine) MacAddress() (string, error) {
 
 func newAppStore(stateDir string) (appstore.AppStore, error) {
 	if err := os.MkdirAll(stateDir, 0700); err != nil {
+		return nil, err
+	}
+	// on arm64 the jar's lock is a PID file, and a killed pod leaves one that names PID 1, which is always alive
+	if err := os.Remove(filepath.Join(stateDir, "cookies.lock")); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
 	jar, err := cookiejar.New(&cookiejar.Options{Filename: filepath.Join(stateDir, "cookies")})
