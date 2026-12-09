@@ -10,8 +10,8 @@ spec:
     mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
     operation: copy
   ref:
-    tag: 0.19.2
-    digest: sha256:46a6b67ffcb30baf6b859aacde6bfd555ba702be1efe4d5912b1b3290f6e18bd
+    tag: 0.20.1
+    digest: sha256:d1bcc7d48f9af5156cad45b2681b20fa0b7a784dc399c3949c985ac755a97bf9
 ---
 # yaml-language-server: $schema=https://flux-helm-schema.tplant.com.au?values=https://raw.githubusercontent.com/prometheus-community/helm-charts/refs/heads/main/charts/prometheus-smartctl-exporter/values.yaml
 # SMART for every NVMe drive: the NUC system disk (etcd) and the RK1 Longhorn disks.

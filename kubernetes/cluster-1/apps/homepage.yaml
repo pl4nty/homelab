@@ -15,13 +15,15 @@ spec:
         name: homepage
         namespace: flux-system
   values:
+    nodeSelector:
+      topology.kubernetes.io/region: ap-sydney-1
     tolerations:
     - key: topology.kubernetes.io/region
       operator: Exists
       effect: PreferNoSchedule
     image:
       repository: ghcr.io/gethomepage/homepage
-      tag: v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18
+      tag: v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
     env:
     - name: HOMEPAGE_ALLOWED_HOSTS
       value: lab${APP_SUFFIX:=}.${PUBLIC_DOMAIN}
@@ -165,7 +167,7 @@ metadata:
     kustomize.toolkit.fluxcd.io/ssa: ${APP_SSA:=Ignore}
 spec:
   parentRefs:
-  - name: ${CLUSTER_NAME}
+  - name: ${CLUSTER_NAME}-oracle
     namespace: default # TODO patch operator line 93 to detect default ns
   hostnames:
   - lab${APP_SUFFIX:=}.${PUBLIC_DOMAIN}

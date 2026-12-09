@@ -14,15 +14,15 @@ dependencies = [
   "numpy==2.5.5",
   "opencv-python-headless==5.1.0.95",
   "pillow==13.0.0",
-  "anthropic==2.11.0",
+  "anthropic==2.14.0",
   "pydantic==2.14.4",
   "fastapi==0.165.0",
-  "uvicorn==0.54.0",
+  "uvicorn==0.55.0",
   "python-multipart==0.0.34",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "httpx==0.28.1"]
+dev = ["pytest==9.2.0", "httpx==0.29.0"]
 
 [project.scripts]
 stickers = "stickersplit.server:main"
