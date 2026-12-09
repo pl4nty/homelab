@@ -25,7 +25,7 @@ spec:
           redis:
             image:
               repository: docker.io/library/redis
-              tag: 8.10.3-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+              tag: 8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
             restartPolicy: Always
             # upstream's snapshot schedule, so queued jobs survive restarts
             args: [--save, "900", "1", --save, "300", "10", --appendonly, "no"]
@@ -39,7 +39,7 @@ spec:
           main:
             image:
               repository: docker.io/freikin/dawarich
-              tag: 1.23.0@sha256:c9c6a9c04fa2ad11c438fc0b0ea3b7d95fc7e6d8c7a3cfa98bf1fc5aef2dbfd4
+              tag: 1.24.0@sha256:5634307e9c9a50abf86112dbda896ea20fc4116c51cf90e391b9c8633b563cf1
             # the image entrypoint is only `bundle exec`. this one also migrates and seeds
             command: [web-entrypoint.sh]
             args: [bin/rails, server, -p, "3000", -b, "::"]

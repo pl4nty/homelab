@@ -5,12 +5,12 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
 RUN npm run typecheck && npm test && npm run build
 
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS proxy-deps
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS proxy-deps
 WORKDIR /app/proxy
 COPY proxy/package.json proxy/bun.lock ./
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --production --frozen-lockfile
 
-FROM oven/bun:1.4.4-distroless@sha256:153a951ae40106e125898103e6e990ee0f38e6aee7f561029e26cf9fbed23470
+FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a
 WORKDIR /app
 COPY proxy/ proxy/
 COPY --from=proxy-deps /app/proxy/node_modules/ proxy/node_modules/

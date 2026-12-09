@@ -1,0 +1,93 @@
+# One Talos CoreDNS replica per region, and pods resolve through their own region's replica, so
+# talos-oci-a1 keeps resolving when the home site is offline. Talos owns both objects and Flux can't
+# patch them, so these mutate their writes instead. They take effect on the next write. JSONPatch
+# because apply configurations can't set atomic fields like labelSelector. failurePolicy Ignore:
+# a broken policy must never block DNS
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: coredns-region-spread
+spec:
+  matchConstraints:
+    resourceRules:
+    - apiGroups: ["apps"]
+      apiVersions: ["v1"]
+      operations: ["CREATE", "UPDATE"]
+      resources: ["deployments"]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+  matchConditions:
+  - name: coredns
+    expression: object.metadata.name == "coredns"
+  - name: not-spread
+    expression: >
+      !has(object.spec.template.spec.topologySpreadConstraints) ||
+      !object.spec.template.spec.topologySpreadConstraints.exists(c, c.topologyKey == "topology.kubernetes.io/region")
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  mutations:
+  - patchType: JSONPatch
+    jsonPatch:
+      expression: >
+        (has(object.spec.template.spec.topologySpreadConstraints) ? [] : [
+          JSONPatch{op: "add", path: "/spec/template/spec/topologySpreadConstraints", value: []}
+        ]) + [
+          JSONPatch{
+            op: "add", path: "/spec/template/spec/topologySpreadConstraints/-",
+            value: Object.spec.template.spec.topologySpreadConstraints{
+              maxSkew: 1,
+              topologyKey: "topology.kubernetes.io/region",
+              whenUnsatisfiable: "DoNotSchedule",
+              labelSelector: Object.spec.template.spec.topologySpreadConstraints.labelSelector{
+                matchLabels: {"k8s-app": "kube-dns"}
+              },
+              matchLabelKeys: ["pod-template-hash"]
+            }
+          }
+        ]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: coredns-region-spread
+spec:
+  policyName: coredns-region-spread
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: kube-dns-same-zone
+spec:
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: ["v1"]
+      operations: ["CREATE", "UPDATE"]
+      resources: ["services"]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+  matchConditions:
+  - name: kube-dns
+    expression: object.metadata.name == "kube-dns"
+  - name: not-same-zone
+    expression: "!has(object.spec.trafficDistribution) || object.spec.trafficDistribution != 'PreferSameZone'"
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  mutations:
+  - patchType: ApplyConfiguration
+    applyConfiguration:
+      expression: >
+        Object{
+          spec: Object.spec{
+            trafficDistribution: "PreferSameZone"
+          }
+        }
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: kube-dns-same-zone
+spec:
+  policyName: kube-dns-same-zone

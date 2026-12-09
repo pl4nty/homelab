@@ -16,8 +16,11 @@ kind: StatefulSet
 metadata:
   name: redis
   namespace: toolhive-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   serviceName: redis
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
       app: redis
@@ -36,8 +39,8 @@ spec:
           type: RuntimeDefault
       containers:
       - name: redis
-        image: docker.io/library/redis:8.10.3-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
-        args: [--requirepass, $(REDIS_PASSWORD), --appendonly, "yes"]
+        image: docker.io/library/redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+        args: [--requirepass, $(REDIS_PASSWORD), --appendonly, "yes", --aof-load-corrupt-tail-max-size, "4194304"]
         env:
         - name: REDIS_PASSWORD
           valueFrom:
