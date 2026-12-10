@@ -11,8 +11,6 @@ spec:
   chartRef:
     kind: OCIRepository
     name: app-template
-  upgrade:
-    disableWait: true
   values:
     controllers:
       main:
