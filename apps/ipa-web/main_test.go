@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"html/template"
 	"os"
 	"path/filepath"
@@ -165,5 +166,16 @@ func TestBundleTemplate(t *testing.T) {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("bundle page is missing %s", want)
 		}
+	}
+}
+
+func TestStaleCookieLock(t *testing.T) {
+	dir := t.TempDir()
+	lock := fmt.Sprintf(`{"OwnerPID":%d}`, os.Getpid())
+	if err := os.WriteFile(filepath.Join(dir, "cookies.lock"), []byte(lock), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newAppStore(dir); err != nil {
+		t.Fatal(err)
 	}
 }
