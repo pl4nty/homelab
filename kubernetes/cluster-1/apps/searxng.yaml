@@ -22,7 +22,7 @@ spec:
           main:
             image:
               repository: ghcr.io/searxng/searxng
-              tag: latest@sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581
+              tag: latest@sha256:67af0a37a3c4e391971a4926940070a1716b28100922ca4275e759d650391c9e
             # the image user. the entrypoint only needs root to chown volumes
             securityContext:
               runAsUser: 977
