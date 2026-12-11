@@ -201,7 +201,7 @@ RUN echo "deb [signed-by=/usr/share/keyrings/nginx-archive-keyring.gpg] \
 
 # Build Webserver Module
 # its gradle build runs gyp r1919, which needs python2.7; Ubuntu 26.04 has none
-COPY --from=python:2.7.18-slim /usr/local/ /opt/python2/
+COPY --from=python:2.7.18-slim@sha256:6c1ffdff499e29ea663e6e67c9b6b9a3b401d554d2c9f061f9a45344e3992363 /usr/local/ /opt/python2/
 RUN ln -s /opt/python2/bin/python2.7 /usr/local/bin/python2.7 \
     && echo /opt/python2/lib > /etc/ld.so.conf.d/python2.conf && ldconfig \
     && python2.7 -c 'import sys; print(sys.version)'
