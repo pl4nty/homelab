@@ -149,7 +149,7 @@ task gypLibrary(type: Exec) {
         LINKER_FLAGS: (coverageEnabled) ? coverageLinkerFlags : '',
         BOOST_LIB: BOOST_LIB,
         BOOST_INCLUDE: BOOST_INCLUDE,
-        LIBRARY_FLAGS: libraryFlags,
+        LIBRARY_FLAGS: "${modDepDir}/apr-util/1.6.1/lib/libaprutil-1.a ${modDepDir}/expat/2.3.0/lib/libexpat.a ${modDepDir}/apr/1.7.0/lib/libapr-1.a ${libraryFlags}",
         CPP_SDK_VERSION: cppSDKVersion,
     ]
 
