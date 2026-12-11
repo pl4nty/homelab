@@ -2,7 +2,7 @@ module github.com/pl4nty/ipa-web
 
 go 1.26.5
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/gin-gonic/gin v1.12.0
