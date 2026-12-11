@@ -23,7 +23,7 @@ spec:
           main:
             image: &image
               repository: ghcr.io/blakeblackshear/frigate
-              tag: 0.18.3-rk@sha256:fee739513583f3871ecde56e3428a51557e1bbf232afc661e83cbb4e6aa8ffe1
+              tag: 0.18.4-rk@sha256:e2c3194850cf33a2fa90483ab952f14faf90fab72fb90e2be3288de8b6325a4a
             env:
               TZ: ${TIMEZONE}
             securityContext:
