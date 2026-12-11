@@ -45,7 +45,7 @@ project.ext {
     buildType = "Release Build"
     fullVersion = "${moduleName} ${moduleVersion} ${moduleRelease} ${headSHA1}: ${buildType}"
 
-    gypPath = "$projectDir/scripts/gyp/r1919/gyp"
+    gypPath = "gyp"
     gypType = 'make'
 
     scriptExt = 'sh'
