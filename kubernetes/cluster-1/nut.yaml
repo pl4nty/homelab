@@ -29,7 +29,7 @@ spec:
           driver:
             image: &image
               repository: instantlinux/nut-upsd
-              tag: 2.8.5-r1@sha256:a186d74a586ec4e10494270f6a52e26bb5e50663d2f8570865f5bd38273e096e
+              tag: 2.8.5-r1@sha256:dc21df2022a8b8ea0dfc2b4e73c0484ce611b6e4cb5eb681396733cf35ddd791
             command: [/usr/lib/nut/usbhid-ups, -a, eaton, -F, -u, root]
             # restarts the driver when its data goes stale, e.g. after a USB glitch
             probes:
