@@ -18,7 +18,7 @@ spec:
             # follows it. its database migrations are one-way, so there's no going back to v4
             image: &image
               repository: ghcr.io/home-operations/sonarr
-              tag: 5.0.0@sha256:ec7797f30e65cc411fba6768ed575337a5787de7d06c382173df610f2d23a317
+              tag: 5.0.0@sha256:921745682cc184349373b740a146596adb6289e3a17377cdacccebaa49f8eab0
             env:
               TZ: ${TIMEZONE}
               # the image sets DOTNET_EnableDiagnostics=0, which also blocks the OTel CLR profiler.
