@@ -104,8 +104,10 @@ jobs:
           files: &bake-files |
             apps/docker-bake.hcl
             ${{ hashFiles(format('apps/{0}/docker-bake.hcl', matrix.app)) && format('apps/{0}/docker-bake.hcl', matrix.app) }}
-          call: check
-          set: &secrets default.secret+=type=env,id=GIT_AUTH_TOKEN
+          # default only, not --call check: a target linked as a context must build to be used
+          set: |
+            default.call=check
+            default.secret+=type=env,id=GIT_AUTH_TOKEN
           vars: APP=${{ matrix.app }}
       - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         if: *build
@@ -113,7 +115,7 @@ jobs:
         with:
           source: .
           files: *bake-files
-          set: *secrets
+          set: default.secret+=type=env,id=GIT_AUTH_TOKEN
           push: ${{ env.PUBLISH }}
           vars: |
             APP=${{ matrix.app }}
