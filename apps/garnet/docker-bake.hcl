@@ -1,4 +1,4 @@
 target "default" {
   # renovate: branch=main
-  context = "https://github.com/microsoft/garnet.git#a8bd8b07e52ed7fa2c6522b14d1cc1603d1f60b2"
+  context = "https://github.com/microsoft/garnet.git#aade53522c1c87e65c50507a0b31301d3c4bd466"
 }
