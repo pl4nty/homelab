@@ -88,6 +88,8 @@ spec:
             # icon: https://ventraip.com.au/wp-content/uploads/2020/08/logo-ventraip-australia.png
       services:
       - tools:
+        - Boarding pass decoder:
+            href: https://boarding-pass.${PUBLIC_DOMAIN}
         - CyberChef:
             href: https://cyberchef.${PUBLIC_DOMAIN}
         - Diff viewer:
