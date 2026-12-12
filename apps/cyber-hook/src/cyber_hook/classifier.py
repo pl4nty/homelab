@@ -75,7 +75,7 @@ class Stage:
 
     @property
     def cost(self) -> float:
-        price_in, price_out = PRICES[self.model]
+        price_in, price_out = PRICES.get(self.model, (0.0, 0.0))
         return (self.input_tokens * price_in + self.output_tokens * price_out) / 1e6
 
 
