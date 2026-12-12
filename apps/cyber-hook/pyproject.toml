@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cyber-hook"
+version = "0.1.0"
+description = "Inference hooks server that blocks offensive cyber requests with a cascade of Claude judges."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+authors = [{ name = "Tom Plant" }]
+dependencies = [
+  "anthropic==2.20.0",
+  "fastapi==0.165.1",
+  "uvicorn==0.55.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "httpx==0.29.0"]
+evals = ["inspect-ai==0.3.297"]
+
+[project.scripts]
+cyber-hook = "cyber_hook.server:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
