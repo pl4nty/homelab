@@ -166,7 +166,7 @@ task buildLibrary(type: Exec) {
     inputs.property "buildType", buildType
     inputs.dir 'src/util'
 
-    outputs.file "${platBuildDir}/out/Default/lib.target/libopentelemetry_webserver_sdk.so"
+    outputs.file "${platBuildDir}/out/Default/libopentelemetry_webserver_sdk.so"
 
     args = ['make', 'V=1', '-j', Runtime.runtime.availableProcessors()]
 
@@ -325,8 +325,8 @@ task buildApacheModule(type: Exec) {
     inputs.dir 'src/apache'
     inputs.dir 'src/core'
 
-    outputs.file "${platBuildDir}/apache/out/Default/lib.target/libmod_apache_otel.so"
-    outputs.file "${platBuildDir}/apache/out/Default/lib.target/libmod_apache_otel22.so"
+    outputs.file "${platBuildDir}/apache/out/Default/libmod_apache_otel.so"
+    outputs.file "${platBuildDir}/apache/out/Default/libmod_apache_otel22.so"
 
     args = ['make', 'V=1', '-j', Runtime.runtime.availableProcessors()]
 
