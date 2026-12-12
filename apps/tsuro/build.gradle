@@ -9,7 +9,7 @@ buildscript {
   }
 
   dependencies {
-    classpath 'one.jpro:jpro-gradle-plugin:2026.4.0'
+    classpath 'one.jpro:jpro-gradle-plugin:2026.5.0'
   }
 }
 
