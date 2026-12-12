@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Boarding pass decoder</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>🛫</text></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Boarding pass decoder</h1>
+      <span id="status" role="status"></span>
+    </header>
+    <main>
+      <section id="input">
+        <div id="stage" hidden>
+          <video id="video" muted playsinline></video>
+          <img id="photo" alt="Uploaded boarding pass" hidden />
+          <svg id="overlay" aria-hidden="true"></svg>
+        </div>
+        <div class="row">
+          <button id="camera" type="button" class="primary">Scan with camera</button>
+          <select id="cameras" aria-label="Camera" hidden></select>
+          <label class="button">Open photo <input id="file" type="file" accept="image/*" hidden /></label>
+        </div>
+        <details id="paste">
+          <summary>Paste barcode text</summary>
+          <form id="paste-form">
+            <textarea id="text" rows="3" spellcheck="false" autocomplete="off" placeholder="M1DESMARAIS/LUC       EABC123 YULFRAAC 0834 326J001A0025 100"></textarea>
+            <button type="submit">Decode</button>
+          </form>
+        </details>
+        <p class="note">Barcodes are read and decoded in this browser. Nothing is uploaded.</p>
+      </section>
+      <section id="passes" aria-live="polite"></section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
