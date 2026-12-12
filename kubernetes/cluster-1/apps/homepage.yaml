@@ -89,7 +89,7 @@ spec:
       services:
       - tools:
         - Boarding pass decoder:
-            href: https://boarding-pass.${PUBLIC_DOMAIN}
+            href: https://scan-boarding-pass.${PUBLIC_DOMAIN}
         - CyberChef:
             href: https://cyberchef.${PUBLIC_DOMAIN}
         - Diff viewer:
