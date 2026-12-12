@@ -6,6 +6,6 @@ target "default" {
   contexts = {
     # config-wsl is copied from this branch's arch/x86/configs/config-wsl
     # renovate: branch=linux-msft-wsl-6.18.y
-    src = "https://github.com/microsoft/WSL2-Linux-Kernel.git#4ee82e228f384c4335f6b2048af72d6956f74c21"
+    src = "https://github.com/microsoft/WSL2-Linux-Kernel.git#3982a2100b5f763d875296f55a21df102a9c7dca"
   }
 }
