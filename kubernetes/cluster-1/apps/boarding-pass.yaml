@@ -41,7 +41,7 @@ spec:
           - namespace: default
             name: ${CLUSTER_NAME}
         hostnames:
-          - boarding-pass${APP_SUFFIX:=}.${PUBLIC_DOMAIN}
+          - scan-boarding-pass${APP_SUFFIX:=}.${PUBLIC_DOMAIN}
         rules:
           - backendRefs:
               - identifier: main
