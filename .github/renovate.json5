@@ -88,6 +88,18 @@
     },
     {
       customType: 'regex',
+      description: 'Process app source git contexts pinned to a tag',
+      managerFilePatterns: [
+        '/apps/[^/]+/docker-bake\\.hcl$/',
+      ],
+      matchStrings: [
+        '# renovate: tag=(?<currentValue>\\S+)( versioning=(?<versioning>\\S+))?\n\\s*\\S+\\s*=\\s*"(?<depName>https://github\\.com/[^"#?]+?)(\\.git)?(\\?[^"#]*)?#(?<currentDigest>[0-9a-f]{40})"',
+      ],
+      datasourceTemplate: 'git-tags',
+      versioningTemplate: '{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}',
+    },
+    {
+      customType: 'regex',
       description: 'Process raw GitHub URLs',
       managerFilePatterns: [
         '/kubernetes/[^.]+\\.ya?ml$/',
