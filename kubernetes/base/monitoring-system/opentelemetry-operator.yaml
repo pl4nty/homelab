@@ -10,8 +10,8 @@ spec:
     mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
     operation: copy
   ref:
-    tag: 0.130.0
-    digest: sha256:8b7eb6c697dd3180613fe8172057e3eb7dbc71919f2175acbb143efe9ff99952
+    tag: 0.131.0
+    digest: sha256:bf0c6ce2d35d3101d96b435f4ed9b31a9da71244caa952af9fea8dc5b49d637d
 ---
 # yaml-language-server: $schema=https://flux-helm-schema.tplant.com.au?values=https://raw.githubusercontent.com/open-telemetry/opentelemetry-helm-charts/refs/heads/main/charts/opentelemetry-operator/values.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2

@@ -9,6 +9,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 5.3.0
-    digest: sha256:0e13b145656490310ada364d8eb708e5f4f6384c7deb60d3f5f0fa56950ff63a
+    tag: 5.4.0
+    digest: sha256:40269a78a91c82d942218a170e0f45060623566284e265e03562506287a884c1
   url: oci://ghcr.io/bjw-s-labs/helm/app-template
