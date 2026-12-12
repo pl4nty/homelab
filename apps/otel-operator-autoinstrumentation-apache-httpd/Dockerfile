@@ -1,5 +1,5 @@
 # https://github.com/open-telemetry/opentelemetry-cpp-contrib/blob/webserver/v1.1.0/instrumentation/otel-webserver-module/docker/ubuntu20.04/Dockerfile
-FROM ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db AS build
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS build
 ENV DEBIAN_FRONTEND=noninteractive
 # the pinned 2020-era deps predate CMake 4 (drops <3.5 policies) and GCC 14/15 (C23 by default, implicit int/declarations are errors, no transitive <cstdint>)
 ENV CMAKE_POLICY_VERSION_MINIMUM=3.5 CFLAGS="-std=gnu17 -fpermissive" CXXFLAGS="-include cstdint"
@@ -14,6 +14,7 @@ RUN apt-get install -qq -y --ignore-missing \
 	protobuf-compiler	                    \
 	libprotobuf-dev                         \
 	python3			                        \
+	gyp			                            \
 	sudo			                        \
 	tar			                            \
 	zip			                            \
@@ -200,11 +201,6 @@ RUN echo "deb [signed-by=/usr/share/keyrings/nginx-archive-keyring.gpg] \
     && apt update -y && apt install nginx -y
 
 # Build Webserver Module
-# its gradle build runs gyp r1919, which needs python2.7; Ubuntu 26.04 has none
-COPY --from=python:2.7.18-slim /usr/local/ /opt/python2/
-RUN ln -s /opt/python2/bin/python2.7 /usr/local/bin/python2.7 \
-    && echo /opt/python2/lib > /etc/ld.so.conf.d/python2.conf && ldconfig \
-    && python2.7 -c 'import sys; print(sys.version)'
 COPY --from=src instrumentation/otel-webserver-module /otel-webserver-module
 COPY *.gradle /otel-webserver-module/
 COPY Makefile /otel-webserver-module/src/nginx/Makefile
