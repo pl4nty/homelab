@@ -1,5 +1,5 @@
 plugins {
-  id 'net.fabricmc.fabric-loom' version '1.19.6'
+  id 'net.fabricmc.fabric-loom' version '1.19.7'
 }
 
 base {

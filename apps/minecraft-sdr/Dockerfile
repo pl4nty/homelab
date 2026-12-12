@@ -2,13 +2,13 @@ FROM steamcmd/steamcmd:ubuntu-24@sha256:ea1d67595184a2dbf0ca30b020744d73357ae7ab
 # app 1007 is the Steamworks SDK redistributable, which has the steamclient.so game servers load
 RUN steamcmd +force_install_dir /redist +login anonymous +app_update 1007 validate +quit
 
-FROM gradle:9.9.2-jdk25@sha256:a16370cdf4fab2bdec80810ba7f7d577fc2ce86eb1332b067031fcc19d947ed5 AS build
+FROM gradle:9.9.3-jdk25@sha256:eac075c62b05b8129307dace8bdfd5da4e7c9c87ef0fc896324ef1608bab8742 AS build
 WORKDIR /app
 COPY . .
 COPY --from=sdk redistributable_bin/linux64/libsteam_api.so redistributable_bin/win64/steam_api64.dll redistributable_bin/osx/libsteam_api.dylib bridge/src/main/resources/natives/
 RUN --mount=type=cache,target=/home/gradle/.gradle/caches gradle build --no-daemon --warning-mode all
 
-FROM eclipse-temurin:25.0.5_8-jre-noble@sha256:23481dc33a759b79d62814ceb1ec27a0d1a84da9d7aab0609577427176fbb1b7
+FROM eclipse-temurin:25.0.5.1_2-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd
 WORKDIR /app
 COPY --from=steamclient /redist/linux64/steamclient.so steam/
 COPY --from=build /app/bridge/build/libs/bridge-*.jar minecraft-sdr.jar
