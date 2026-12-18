@@ -10,8 +10,8 @@ spec:
     mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
     operation: copy
   ref:
-    tag: v1.21.3
-    digest: sha256:e482675aec32862d323a9218293ff7de81192337998615e4378c56498473f240
+    tag: v1.22.0
+    digest: sha256:dbc23aaa355e78f3c7e0d4d0fdeb677935bcd5d999b02675d05ee57a7c134016
 ---
 # yaml-language-server: $schema=https://flux-helm-schema.tplant.com.au?values=https://raw.githubusercontent.com/cert-manager/cert-manager/refs/heads/master/deploy/charts/cert-manager/values.schema.json
 # shared: Barman Cloud Plugin mTLS, opentelemetry-operator and arch-affinity webhook certs

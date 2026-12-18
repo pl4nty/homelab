@@ -18,7 +18,7 @@ spec:
             # follows develop. its database migrations are one-way, so there's no going back to 6.x
             image:
               repository: ghcr.io/home-operations/radarr
-              tag: 7.1.0@sha256:d259bde2be6b1997c1832cf981d50017f919b305ed3dc9ce445c4661956553f3
+              tag: 7.1.1@sha256:413f77b7d1620fab6cf6910f1872d86326d0f18bb6eef9c5c98cdbb497670a2c
             env:
               TZ: ${TIMEZONE}
               # the image sets DOTNET_EnableDiagnostics=0, which also blocks the OTel CLR profiler.
