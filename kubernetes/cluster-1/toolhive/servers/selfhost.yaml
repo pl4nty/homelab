@@ -10,7 +10,7 @@ spec:
     name: toolhive
   externalAuthConfigRef:
     name: entra-upstream
-  image: ghcr.io/pl4nty/mcp:latest@sha256:5232cd39ac730ca1cccf6f1d43dda64f28c7cac4656a06fcd47e66bd5acc531d
+  image: ghcr.io/pl4nty/mcp:latest@sha256:6532dc05819edafac4bd018176ba6566ea158604344dd96f785d6dee71ce169c
   transport: streamable-http
   mcpPort: 8000
   podTemplateSpec:
