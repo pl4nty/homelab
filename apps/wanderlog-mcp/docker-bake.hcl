@@ -1,4 +1,4 @@
 target "default" {
   # renovate: branch=main
-  context = "https://github.com/shaikhspeare/wanderlog-mcp.git#66a386d65efd34de30987414a15d652937d2a636"
+  context = "https://github.com/shaikhspeare/wanderlog-mcp.git#041ae7cc0eb69dce29b63268cb22972135e6eb81"
 }
