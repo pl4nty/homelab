@@ -20,7 +20,7 @@ spec:
           main:
             image:
               repository: itzg/minecraft-server
-              tag: java25@sha256:f9553fde1405edf648d3a92d5f45d314232d2dbb4c535350f9925affe471e088
+              tag: java25@sha256:02421f88a3311e2906bf433ba1c883beb62961a997caaa0fb503855f047dd243
             env:
               EULA: "TRUE"
               VERSION: "26.3"
