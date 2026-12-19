@@ -1,6 +1,6 @@
 target "default" {
   contexts = {
     # renovate: branch=master
-    src = "https://github.com/jsonwebtoken/jsonwebtoken.github.io.git#89ea4ba0e49f611c2a1ee94f008aae2c3edf061f"
+    src = "https://github.com/jsonwebtoken/jsonwebtoken.github.io.git#ddd6adb014bde2e9cdf7368bc785030720ea1233"
   }
 }
