@@ -1,5 +1,5 @@
 # gamingjs.com/ice is a GitHub Pages site with no public source repo, so fetch the files it serves (checksums pin the 2013 build)
-FROM --platform=$BUILDPLATFORM busybox@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 AS site
+FROM --platform=$BUILDPLATFORM busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5 AS site
 WORKDIR /public
 ADD --chmod=0644 --checksum=sha256:e34608a631f7b49e1bae5c998b05b442edd2463bd5880cca2f393e44365732b2 http://gamingjs.com/ice/index.html ./
 ADD --chmod=0644 --checksum=sha256:6741d5c22984312009b5f8a1cdeb391cf65843558a5c89f3ac3262d85e6119fa http://gamingjs.com/ice/main.dart.js ./
