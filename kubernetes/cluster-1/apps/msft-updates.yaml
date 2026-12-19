@@ -50,7 +50,7 @@ spec:
           ui:
             image:
               repository: ghcr.io/caioricciuti/duck-ui
-              tag: 2.6.0@sha256:600bfd22f84f69d7e846c130561cd7e763cd3873d0b872c1233d60742963b698
+              tag: 2.6.1@sha256:979c0bdad659ee352d1c16d8dda73cdb2175801b7f5323c9b64b981cfffb205a
             env:
               DUCK_UI_EXTERNAL_CONNECTION_NAME: msft-updates
               DUCK_UI_EXTERNAL_HOST: https://msft-updates${APP_SUFFIX:=}.${PUBLIC_DOMAIN}/query
