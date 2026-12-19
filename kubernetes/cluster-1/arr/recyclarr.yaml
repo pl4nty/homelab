@@ -10,8 +10,8 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 9.1.0
-    digest: sha256:60f34520f30cef8007427722355a526297d8dc6971b5adaf94e0d3e2073ae1bc
+    tag: 9.2.0
+    digest: sha256:c249c55ca5f79e9fd908ccafe9eb90503db05b851cea7a1a15af2d827f12a3e7
 ---
 # yaml-language-server: $schema=https://flux-helm-schema.tplant.com.au?values=https://raw.githubusercontent.com/recyclarr/recyclarr/master/charts/recyclarr/values.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2

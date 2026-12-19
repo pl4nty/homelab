@@ -10,8 +10,8 @@ spec:
     mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
     operation: copy
   ref:
-    tag: 0.80.0
-    digest: sha256:05954326169303d47f9750c7a7d366e498d2f838872a0e776e14de6a58a8b46b
+    tag: 0.81.0
+    digest: sha256:4e3cea8adad7a16f132f9cbdddc571125b5602d0b2bc0146eab9a426308bcbbf
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
