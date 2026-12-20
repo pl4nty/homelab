@@ -1,6 +1,6 @@
 {
   "private": true,
   "dependencies": {
-    "wrangler": "4.172.1"
+    "wrangler": "4.175.0"
   }
 }
