@@ -6,7 +6,7 @@
 #   skip non-OCI nodes, find the uninitialised node by name, and read the compartment from the instance
 # - no python2: Oracle Linux 9 has none, and only image/install.py (the legacy flexvolume installer, unused here) needs it
 # The Makefile defaults ARCH to amd64, so cross-compile per TARGETARCH rather than build under QEMU
-FROM --platform=$BUILDPLATFORM golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS builder
 ARG TARGETARCH VERSION
 WORKDIR /go/src/github.com/oracle/oci-cloud-controller-manager
 COPY --from=src . .
