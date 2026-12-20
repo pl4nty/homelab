@@ -1,4 +1,4 @@
-FROM ghcr.io/rocker-org/shiny-verse:4.6.2@sha256:e0fcf3df94f0b85f44760e777c64f881bc832bc60f38f8980c16ae74473d6482
+FROM ghcr.io/rocker-org/shiny-verse:4.6.2@sha256:aeaa2bb40fa5f5ef0fe3a0916a1d943c917d8939aa9904ae652df49ad02c3c29
 WORKDIR /srv/shiny-server
 
 RUN rm -r ./*
