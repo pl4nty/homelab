@@ -11,7 +11,7 @@
 ARG UV_VERSION=0.12.5
 
 # Stage 1: Frontend build (static assets, so build once on the native platform)
-FROM --platform=$BUILDPLATFORM node:26.14.0@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a AS frontend-build
+FROM --platform=$BUILDPLATFORM node:26.15.0@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS frontend-build
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ COPY --from=src talemate_frontend/ ./
 RUN pnpm build
 
 # Node.js runtime for the pi coding agent, for the target platform
-FROM node:26.14.0@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a AS node
+FROM node:26.15.0@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS node
 
 # Stage 2: Backend build
 FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS backend-build
