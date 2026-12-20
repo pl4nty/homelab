@@ -1,4 +1,4 @@
-FROM node:26.14.0@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a
+FROM node:26.15.0@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff
 WORKDIR /opt/wrangler
 RUN --mount=type=cache,id=npm,target=/root/.npm \
     --mount=type=bind,source=package.json,target=package.json \
