@@ -249,6 +249,15 @@ resource "cloudflare_ruleset" "com_au_config_settings" {
       expression  = "(http.host eq \"ctfnote.tplant.com.au\") or (http.host eq \"hedgedoc-v1.tplant.com.au\") or (http.host eq \"azexplorer.tplant.com.au\")"
       ref         = "7e864e4f0dc34f5588e43c5040312f45"
     },
+    {
+      action = "set_config"
+      action_parameters = {
+        disable_zaraz = true
+      }
+      description = "disable zaraz"
+      enabled     = true
+      expression  = "(http.host eq \"paste.tplant.com.au\") or (starts_with(http.host, \"paste-pr-\"))"
+    },
   ]
   zone_id = cloudflare_zone.com_au.id
 }
