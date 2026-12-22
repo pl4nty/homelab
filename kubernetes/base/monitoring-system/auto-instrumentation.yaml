@@ -58,7 +58,7 @@ spec:
         value: http://k8s-monitoring-alloy-receiver.monitoring-system:4318
   python:
     # 0.39b0 had no musl build (hyperglass uses otel-python-platform: musl)
-    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python:0.66b3@sha256:a7ded29acf700c2177af8f655281d6f98254762dfe3da4adb4945845b8602f21
+    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python:0.67b1@sha256:7be56a8b03297e3a5ad2c39fc1359e157bdd94cdc776743e4059bdf3e60ca68d
     resourceRequirements: *agent-resources
     env:
       # Required if endpoint is set to 4317.
