@@ -1,0 +1,10 @@
+[project]
+name = "windows-patch-diff"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+  "capstone==5.0.9",
+  "ghidriff==1.1.0",
+  "pefile==2024.8.26",
+  "pyghidra==3.2.0",
+]
