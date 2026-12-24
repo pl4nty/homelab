@@ -1,0 +1,9 @@
+<resources>
+  <string name="app_name">Todo Glance</string>
+  <string name="target_description">Shows the Todoist tasks you can start now</string>
+  <string name="token">Todoist API token</string>
+  <string name="filter">Filter</string>
+  <string name="save">Save</string>
+  <string name="more">+%d more</string>
+  <string name="due">Due %s</string>
+</resources>

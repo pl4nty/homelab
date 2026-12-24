@@ -1,0 +1,37 @@
+plugins {
+  id 'com.android.application'
+}
+
+android {
+  namespace = 'au.com.tplant.todoglance'
+  compileSdk = 37
+
+  defaultConfig {
+    applicationId = 'au.com.tplant.todoglance'
+    minSdk = 31
+    targetSdk = 37
+    versionCode = 1
+    versionName = '0.1.0'
+    buildConfigField 'String', 'API_URL', '"https://api.todoist.com"'
+  }
+
+  buildTypes {
+    debug {
+      applicationIdSuffix = '.debug'
+      buildConfigField 'String', 'API_URL', '"http://localhost:8080"'
+    }
+  }
+
+  buildFeatures {
+    buildConfig = true
+  }
+
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+}
+
+dependencies {
+  implementation 'com.kieronquinn.smartspacer:sdk-plugin:1.1.2'
+}
