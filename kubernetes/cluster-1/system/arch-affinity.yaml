@@ -53,7 +53,7 @@ spec:
             app: arch-affinity
       containers:
       - name: arch-affinity
-        image: ghcr.io/pl4nty/arch-affinity:latest@sha256:6d2f767adbeac908a6a27eac5aa3a965891f609b8b6832f3fa657aa56c9d4b3d
+        image: ghcr.io/pl4nty/arch-affinity:latest@sha256:1d1f75ca7104f1e1e3970122f72ccf589b14a4adc648cfe4de74d5c11c504689
         ports:
         - name: https
           containerPort: 8443
