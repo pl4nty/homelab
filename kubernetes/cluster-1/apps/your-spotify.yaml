@@ -70,7 +70,7 @@ spec:
           main:
             image:
               repository: docker.io/library/mongo
-              tag: 7.0.48-jammy@sha256:e0da75c955723fb6918111a60e3249079e5ea082c70038dcbc2f5fa32e29ab8c
+              tag: 7.0.50-jammy@sha256:6906055e7ba07510fd90079afd6e7e77b353e8dc0b8a5d13954a9eae1a71a8b9
             probes: *probes
     service:
       main:
