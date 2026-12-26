@@ -1,0 +1,13 @@
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServer
+metadata:
+  name: job-search
+  namespace: toolhive-system
+spec:
+  groupRef:
+    name: toolhive
+  telemetryConfigRef:
+    name: toolhive
+  image: ghcr.io/pl4nty/job-search:latest@sha256:d0329626d9e50222a2c4aeda69f91d71c6536a76fdd541ed433d7f3db2deb4c9
+  transport: streamable-http
+  mcpPort: 8080
