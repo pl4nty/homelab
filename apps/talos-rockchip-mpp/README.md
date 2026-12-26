@@ -6,7 +6,7 @@ extension. They give RK3588 boards (Turing RK1 here) the hardware video
 decoders and encoders that Jellyfin's RKMPP transcoding uses, without a BSP
 kernel.
 
-**Status: builds against the released Talos v1.14.7 kernel, and every imported symbol version matches it; not yet run on hardware.**
+**Status: builds against the released Talos v1.14.8 kernel, and every imported symbol version matches it; not yet run on hardware.**
 
 ## What's in it
 
@@ -91,8 +91,8 @@ kernel, so they can't be signed with its key.
 | `rockchip-mpp-pkg` | pkgs `gasket-driver-pkg` | downloads and patches the vendor drivers, and builds the modules into `/usr/lib/modules/<release>/extras` |
 | `rockchip-mpp` | extensions `drivers/gasket` | the extension: `manifest.yaml.tmpl`, `vars.yaml`, and `extensions-validator` |
 
-`PKGS`, `TOOLS` and `ABBREV_TAG` in `docker-bake.hcl` pin Talos v1.14.7, as in
-siderolabs/extensions v1.14.7. CI pushes `ghcr.io/pl4nty/talos-rockchip-mpp:sha-<commit>`.
+`PKGS`, `TOOLS` and `ABBREV_TAG` in `docker-bake.hcl` pin Talos v1.14.8, as in
+siderolabs/extensions v1.14.8. CI pushes `ghcr.io/pl4nty/talos-rockchip-mpp:sha-<commit>`.
 To build the extension rootfs and manifest locally, from the repository root:
 
 ```sh

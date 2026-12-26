@@ -1,5 +1,5 @@
 variable "ABBREV_TAG" {
-  default = "v1.14.7"
+  default = "v1.14.8"
 }
 
 target "default" {
@@ -10,12 +10,12 @@ target "default" {
   attest = ["type=provenance,disabled=true"]
   # the modules only load on this Talos version, so it tags main's build with it like Sidero's extensions
   tags = concat(["ghcr.io/pl4nty/${APP}:${TAG}"], LATEST ? ["ghcr.io/pl4nty/${APP}:${ABBREV_TAG}"] : [])
-  # siderolabs/extensions v1.14.7
+  # siderolabs/extensions v1.14.8
   args = {
     ABBREV_TAG   = ABBREV_TAG
-    PKGS         = "v1.14.0-66-ga1a4897"
+    PKGS         = "v1.14.0-70-g192ef25"
     PKGS_PREFIX  = "ghcr.io/siderolabs"
-    TOOLS        = "v1.14.0-12-g5959f76"
+    TOOLS        = "v1.14.0-13-g8e313ce"
     TOOLS_PREFIX = "ghcr.io/siderolabs"
   }
 }
