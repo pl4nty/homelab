@@ -19,7 +19,7 @@ spec:
           main:
             image:
               repository: docker.io/johly/airtrail
-              tag: v3.14.0@sha256:69ef0a421d6a5f99c06d04ea6b66445a5d1261dd533d6efe3bd8bc3e2dfd018f
+              tag: v3.15.1@sha256:0d81f5f09affe6ece156cdd504a9dc573cac45014ddf73555a5ef1da65c4654b
             env:
               ORIGIN: https://airtrail${APP_SUFFIX:=}.${PRIVATE_DOMAIN}
               DB_URL:
