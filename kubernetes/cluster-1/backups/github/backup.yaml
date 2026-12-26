@@ -31,7 +31,7 @@ spec:
           main:
             image:
               repository: ghcr.io/josegonzalez/python-github-backup
-              tag: 0.69.1@sha256:558c9501212ebac7735e960b2888aecd56b5bc4e9e0a49410a6ecc4d68b8a9fa
+              tag: 0.69.2@sha256:12c77875bfb3e15b48fa6f3be2af672731f545ce892ebd0cdb359e8fa84b5032
             args:
               - pl4nty
               - --token-fine
