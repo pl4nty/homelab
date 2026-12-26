@@ -22,7 +22,7 @@ spec:
           main:
             image:
               repository: ghcr.io/sillytavern/sillytavern
-              tag: 1.19.1@sha256:660d1a23c70517fa6d5b9b76f4456ee11f002cd911007d838569e4a771a096bc
+              tag: 1.20.1@sha256:80f7e48a34c6f7189cef14181ab1064ab790ab7b76c0d4d18da3077a24acda57
             env:
               TZ: "${TIMEZONE}"
               SILLYTAVERN_LISTEN: "true"
