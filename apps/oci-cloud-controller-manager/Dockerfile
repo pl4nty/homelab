@@ -13,7 +13,7 @@ COPY --from=src . .
 COPY *.patch /tmp/
 RUN git apply /tmp/*.patch && make build ARCH="$TARGETARCH" VERSION="$VERSION" BUILD="$VERSION"
 
-FROM ghcr.io/oracle/oraclelinux:9-slim-fips@sha256:99f4c388816316e2aa2b43605b2718925e2b764f571308a856b100def5a7edc7
+FROM ghcr.io/oracle/oraclelinux:9-slim-fips@sha256:ef6afbd312cc8ced36a435dad42182b6ec5f545ccb577ab7b9d55569837fca24
 RUN microdnf -y install util-linux e2fsprogs xfsprogs && \
     microdnf update && \
     microdnf clean all
