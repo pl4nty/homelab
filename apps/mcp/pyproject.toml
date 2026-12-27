@@ -6,13 +6,13 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     # uvx --from git+... ignores uv.lock, so an unbounded range resolves to latest at every startup.
-    "mcp[cli]==2.3.0",
+    "mcp[cli]==2.4.0",
     # "msgraph-beta-sdk>=1.0.0",
     # "azure-identity>=1.19.0",
     "pyjwt[crypto]==2.15.1",
     "httpx==0.29.0",
     "python-dotenv==1.2.4",
-    "uvicorn==0.56.0",
+    "uvicorn==0.58.0",
     "google-maps-routing==0.11.2",
 ]
 

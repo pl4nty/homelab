@@ -1,6 +1,6 @@
 target "default" {
   contexts = {
     # renovate: branch=master
-    src = "https://github.com/pl4nty/web-admx-tool.git#1b257f37fb09fe8a1c9e384dadc9b4dd3caeeee7"
+    src = "https://github.com/pl4nty/web-admx-tool.git#b7ef898852b509731f423050fd46baed82a24352"
   }
 }
