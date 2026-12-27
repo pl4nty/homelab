@@ -79,9 +79,9 @@ spec:
       - name: OTEL_EXPORTER_OTLP_ENDPOINT
         value: http://k8s-monitoring-alloy-receiver.monitoring-system:4318
   apacheHttpd:
-    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:93fb293a4084f437854a45ebddd0816f82b41325e180a60221d7ade876b7d392
+    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:59a6a56f3f4f8ba564db4805a664904924ed1efab97f1a5ba7da3231e9904327
   nginx:
-    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:93fb293a4084f437854a45ebddd0816f82b41325e180a60221d7ade876b7d392
+    image: ghcr.io/pl4nty/otel-operator-autoinstrumentation-apache-httpd@sha256:59a6a56f3f4f8ba564db4805a664904924ed1efab97f1a5ba7da3231e9904327
     attrs:
       - name: NginxModuleTraceAsError
         value: "OFF"
