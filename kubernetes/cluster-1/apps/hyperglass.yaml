@@ -129,8 +129,6 @@ spec:
                 default: true
                 ipv4:
                   source_address: 192.0.2.1
-                ipv6:
-                  source_address: 2001:db8::1
     service:
       main:
         controller: main
