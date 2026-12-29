@@ -17,7 +17,7 @@ spec:
             - /bin/sh
             - -lc
           args:
-            - npx -y @cablate/mcp-google-map --stdio
+            - npx -y @cablate/mcp-google-map@$MCP_VERSION --stdio
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -25,6 +25,13 @@ spec:
         - name: tmp
           emptyDir: {}
   env:
+    - name: MCP_VERSION
+      # renovate: datasource=npm depName=@cablate/mcp-google-map
+      value: "0.0.69"
+    # only stops google-auth-library looking for a project on the GCE metadata server, which added ~3.5s to every
+    # Places call. the API key picks the project, so the value is unused
+    - name: GOOGLE_CLOUD_PROJECT
+      value: unused
     - name: HOME
       value: /tmp
     - name: NPM_CONFIG_CACHE
