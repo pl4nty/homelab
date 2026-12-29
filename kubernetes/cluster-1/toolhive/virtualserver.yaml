@@ -79,6 +79,53 @@ spec:
         # FlowSavvy tools: replaced by the official connector, server kept running
         - workload: selfhost
           excludeAll: true
+        # upstream descriptions that led to failed, incomplete or oversized replies
+        - workload: azure
+          overrides:
+            execute_query:
+              description: >-
+                Run an Azure Resource Graph (KQL) query, read-only. Always set options.$top (such as 1000):
+                the default page is 5 rows, even when resultTruncated is false. If skipToken is returned,
+                rows are missing: call again with options.$skipToken and $top.
+                Writing the KQL directly is fine; generate_query and validate_query are optional.
+            get_retail_prices:
+              description: >-
+                Azure public retail prices, without discounts. Always set armSkuName or meterName, plus
+                armRegionName and priceType: a service and region alone return 1000 rows (600,000 characters).
+            list_resource_and_action_types:
+              description: >-
+                Latest API version and POST actions for an Azure resource type. Always set resourceType:
+                without it the reply is about 290,000 characters and takes about 20 seconds.
+        - workload: calendar
+          overrides:
+            list_events:
+              description: >-
+                List events from the default calendar in a time range. Other calendars are never read:
+                calendar_ids is ignored. Times in the reply are UTC without an offset, so convert them.
+                Exactly 50 events (or the limit you set) means more may exist.
+            list_events_today:
+              description: >-
+                List events from the default calendar for the current UTC day, which is not the user's local day.
+                For the user's today, call list_events with start and end in their time zone.
+            search_events:
+              description: >-
+                Search events in a time range. Returns at most 10, without saying that more exist: narrow the
+                range if you get 10. Times in the reply are UTC without an offset, so convert them.
+        - workload: google-maps
+          overrides:
+            maps_directions:
+              description: >-
+                Step-by-step directions between two points, with distance, travel time and departure or arrival
+                times. Transit is not available in Japan: use the norikae route search there.
+            maps_distance_matrix:
+              description: >-
+                Travel distances and times between several origins and destinations in one request, to compare
+                options. Transit is not available in Japan: use the norikae route search there.
+            maps_search_nearby:
+              description: >-
+                Find places of one type near a point, with radius, rating and open-now filters. Give center as
+                coordinates. keyword must be a Google place type (such as cafe or gas_station), not free text:
+                for free text use maps_search_places.
     codeMode:
       enabled: true
 ---
