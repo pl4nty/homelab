@@ -12,5 +12,6 @@ Upstream repositories can't send webhooks to it, so events come from two sources
 - A fire carries up to 65,536 characters. The oldest events beyond that are dropped.
 - Event Streams is in preview. `GITHUB_TOKEN` must belong to an account with access; without it, only the poll works.
 - A token can have 100 active subscriptions, so at most 100 open pull requests are streamed.
+- A restart loses events that were refused or that arrive while it is down. On shutdown the server polls and fires once more.
 - Streams have no replay. Check suites and merge conflicts are missed while a stream is down.
 - Pushes, and check suites that succeed or are skipped, are not reported.

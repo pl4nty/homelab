@@ -8,6 +8,7 @@ type PullRequest = { repository: { nameWithOwner: string }; number: number; titl
 type TimelineItem = {
   __typename: string;
   id: string;
+  createdAt: string;
   actor?: { login: string };
   author?: { login: string };
   label?: { name: string };
@@ -16,7 +17,8 @@ type TimelineItem = {
 type Event = { eventId: string; name: string; timestamp: string; data: unknown; cursor: string };
 const events: Event[] = [];
 const seen = new Set<string>();
-let since = new Date();
+const started = new Date();
+let since = started;
 const pending: string[] = [];
 let nextFire = 0;
 let baselined = false;
@@ -75,10 +77,12 @@ function publishTimeline(pr: PullRequest & { timelineItems: { nodes: TimelineIte
   for (const item of pr.timelineItems.nodes) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
+    // the first poll reaches back before the start, to items the previous run handled
+    if (!baselined && new Date(item.createdAt) < started) continue;
     const who = (item.actor ?? item.author)?.login ?? 'ghost';
     changes.push(`${item.__typename} ${item.label?.name ?? item.state ?? ''} by ${who}`.replace('  ', ' '));
   }
-  if (changes.length && baselined) publish(pr, changes);
+  if (changes.length) publish(pr, changes);
 }
 
 // the search index lags, so windows overlap by 5 minutes and seen item ids are skipped
@@ -197,7 +201,16 @@ async function fire() {
 }
 
 setInterval(() => poll().then(fire).catch(console.error), 60_000);
-await poll().then(fire);
+poll().then(fire).catch(console.error);
+
+// PID 1 ignores SIGTERM unless it is handled, so a rollout took the full 30 second grace period.
+// events live in memory only, so send what is left
+process.once('SIGTERM', async () => {
+  await poll().catch(console.error);
+  nextFire = 0;
+  await fire().catch(console.error);
+  process.exit();
+});
 
 const methods: Record<string, (params: Record<string, unknown>) => unknown> = {
   initialize: (params) => ({
