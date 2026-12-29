@@ -17,7 +17,7 @@ spec:
             - /bin/sh
             - -lc
           args:
-            - npx -y @bitbonsai/mcpvault /vault
+            - npx -y @bitbonsai/mcpvault@$MCPVAULT_VERSION /vault
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -29,8 +29,11 @@ spec:
             - /bin/sh
             - -lc
           args:
-            - npx -y obsidian-headless sync-setup --path /vault --vault heap --password "$VAULT_PASSWORD" && exec npx -y obsidian-headless sync --path /vault --continuous
+            - npx -y obsidian-headless@$OBSIDIAN_HEADLESS_VERSION sync-setup --path /vault --vault heap --password "$VAULT_PASSWORD" && exec npx -y obsidian-headless@$OBSIDIAN_HEADLESS_VERSION sync --path /vault --continuous
           env:
+            - name: OBSIDIAN_HEADLESS_VERSION
+              # renovate: datasource=npm depName=obsidian-headless
+              value: "0.0.14"
             - name: OBSIDIAN_AUTH_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -56,3 +59,6 @@ spec:
       value: /tmp
     - name: NPM_CONFIG_CACHE
       value: /tmp/.npm
+    - name: MCPVAULT_VERSION
+      # renovate: datasource=npm depName=@bitbonsai/mcpvault
+      value: "0.20.0"
