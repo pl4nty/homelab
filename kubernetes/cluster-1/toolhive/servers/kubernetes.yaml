@@ -42,6 +42,8 @@ spec:
         metrics_exporter: none
     resources:
       limits:
+        # chart default 100m throttles large lists to 4s+
+        cpu: "1"
         memory: 768Mi
 ---
 # Registers the chart's Service with the vMCP without a ToolHive proxy.
