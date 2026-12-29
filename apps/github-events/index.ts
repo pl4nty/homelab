@@ -18,7 +18,7 @@ const events: Event[] = [];
 const seen = new Set<string>();
 let since = new Date();
 const pending: string[] = [];
-let lastFire = 0;
+let nextFire = 0;
 let baselined = false;
 const streams = new Map<string, AbortController>();
 
@@ -142,6 +142,8 @@ async function stream(pr: PullRequest, signal: AbortSignal) {
           if (data) receive(pr, JSON.parse(data)).then(fire).catch(console.error);
         }
       }
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'ECONNRESET') throw e;
     } finally {
       clearTimeout(timer);
       if (signal.aborted) await github(`/event-subscriptions/${id}`, { method: 'DELETE' });
@@ -171,10 +173,11 @@ async function receive(pr: PullRequest, event: { id: string; type?: string; data
   }
 }
 
-// the fire endpoint allows 30 runs per hour per scheduled task
+// the fire endpoint allows 30 runs per hour per scheduled task, and 65,536 characters per run
 async function fire() {
-  if (!pending.length || Date.now() - lastFire < 120_000) return;
-  lastFire = Date.now();
+  if (!pending.length || Date.now() < nextFire) return;
+  nextFire = Date.now() + 120_000;
+  while (pending.join('\n\n').length > 65_536) pending.shift();
   const count = pending.length;
   const res = await fetch(webhookUrl, {
     method: 'POST',
@@ -186,8 +189,11 @@ async function fire() {
     },
     body: JSON.stringify({ text: pending.join('\n\n') }),
   });
-  if (res.ok || (res.status < 500 && res.status !== 429)) pending.splice(0, count);
-  if (!res.ok) throw new Error(`fire ${res.status} ${await res.text()}`);
+  if (!res.ok) {
+    nextFire = Date.now() + 600_000;
+    throw new Error(`fire ${res.status} ${await res.text()}`);
+  }
+  pending.splice(0, count);
 }
 
 setInterval(() => poll().then(fire).catch(console.error), 60_000);
