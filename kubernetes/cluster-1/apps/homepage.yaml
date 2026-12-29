@@ -29,6 +29,7 @@ spec:
       value: lab${APP_SUFFIX:=}.${PUBLIC_DOMAIN}
     serviceAccount:
       name: default
+    automountServiceAccountToken: false
     persistence:
       logs:
         enabled: false
