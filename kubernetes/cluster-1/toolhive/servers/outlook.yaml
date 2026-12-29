@@ -34,8 +34,24 @@ spec:
                       raise ToolError("No access token found in headers")
                   return t
               _c.get_access_token = _get_access_token
-              from app.main import streamable_http_server
-              streamable_http_server()
+              # lists returned every full HTML body twice, 20MB+ for a busy day, which ran out of memory.
+              # get_email_details still returns the body
+              import functools
+              import app.graph as _g
+              import app.main as _m
+              _b = _g.MessagesRequestBuilder
+              _b.MessagesRequestBuilderGetQueryParameters = functools.partial(
+                  _b.MessagesRequestBuilderGetQueryParameters,
+                  select=[
+                      "id", "subject", "bodyPreview", "isRead", "isDraft", "hasAttachments", "importance",
+                      "sender", "from", "toRecipients", "ccRecipients", "bccRecipients", "flag", "categories",
+                      "receivedDateTime", "sentDateTime", "createdDateTime", "lastModifiedDateTime",
+                      "parentFolderId", "conversationId", "conversationIndex", "webLink",
+                  ],
+              )
+              _to_dict = _m.message_to_dict
+              _m.message_to_dict = lambda m: {**_to_dict(m), "body_preview": m.body_preview}
+              _m.streamable_http_server()
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -45,7 +61,10 @@ spec:
             # Image defaults to /mcp/outlook but ToolHive proxies to /mcp
             - name: MCP_PATH
               value: /mcp
-          # leaks ~12Mi/h from 165Mi and reached 2.3Gi on the 8GB NUC. spec.resources only sets the proxy's
+            # vMCP health checks probe server/discover, and each probe left a session open (~12Mi/h)
+            - name: FASTMCP_STATELESS_HTTP
+              value: "true"
+          # spec.resources only sets the proxy's
           resources:
             requests:
               memory: 256Mi
