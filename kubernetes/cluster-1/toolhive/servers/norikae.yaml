@@ -17,7 +17,7 @@ spec:
             - /bin/sh
             - -lc
           args:
-            - npx -y norikae-mcp
+            - npx -y norikae-mcp@$MCP_VERSION
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -25,6 +25,9 @@ spec:
         - name: tmp
           emptyDir: {}
   env:
+    - name: MCP_VERSION
+      # renovate: datasource=npm depName=norikae-mcp
+      value: "0.1.4"
     - name: HOME
       value: /tmp
     - name: NPM_CONFIG_CACHE
