@@ -76,9 +76,6 @@ spec:
   config:
     aggregation:
       tools:
-        # FlowSavvy tools: replaced by the official connector, server kept running
-        - workload: selfhost
-          excludeAll: true
         # upstream descriptions that led to failed, incomplete or oversized replies
         - workload: azure
           overrides:
