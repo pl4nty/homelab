@@ -36,7 +36,8 @@ steps:
       - |
         export KERNELRELEASE=$(cat /src/include/config/kernel.release)
         ko=/rootfs/usr/lib/modules/${KERNELRELEASE}/extras/rknpu.ko
-        grep -aq "vermagic=${KERNELRELEASE} SMP mod_unload modversions aarch64" "${ko}"
+        # the rest of vermagic comes from the config, which kernel-tree checks is the released one
+        grep -aq "vermagic=${KERNELRELEASE} " "${ko}"
         grep -aq "alias=of:N\*T\*Crockchip,rk3588-rknn-core" "${ko}"
         ! grep -Fq '~Module signature appended~' "${ko}"
         test "$(find /rootfs/usr/lib/modules -type f | grep -vc '/extras/')" = 0
