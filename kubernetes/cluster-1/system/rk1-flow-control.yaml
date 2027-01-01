@@ -1,0 +1,45 @@
+# turns off Ethernet flow control on the RK1s, which share the Turing Pi's switch. When one stops
+# receiving, its NIC keeps sending pause frames, and the others can't transmit either.
+# Talos can't set this (EthernetConfig has no pause settings). It survives NIC resets but not reboots
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: rk1-flow-control
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app: rk1-flow-control
+  template:
+    metadata:
+      labels:
+        app: rk1-flow-control
+    spec:
+      automountServiceAccountToken: false
+      hostNetwork: true
+      priorityClassName: system-node-critical
+      terminationGracePeriodSeconds: 0
+      # every control plane is an RK1
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""
+      tolerations:
+      - operator: Exists
+      containers:
+      - name: ethtool
+        image: wbitt/network-multitool:3.24.4-extra@sha256:4f0eb76de357295b7753d809c1f9ef1d8922cb76de288edbb3873aad7bea383d
+        command:
+        - sh
+        - -c
+        - ethtool -A end0 autoneg off rx off tx off && ethtool -a end0 && exec sleep infinity
+        resources:
+          requests:
+            cpu: 1m
+            memory: 8Mi
+          limits:
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+            add: ["NET_ADMIN"]
