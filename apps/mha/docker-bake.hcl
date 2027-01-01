@@ -1,6 +1,6 @@
 variable "SRC" {
   # renovate: branch=main
-  default = "https://github.com/microsoft/MHA.git#bc6752f253b5f551724e2559d0ddfbdb68986839"
+  default = "https://github.com/microsoft/MHA.git#2a7b26ebbb105665f20ed00f643fd7c024791dc6"
 }
 
 target "default" {
