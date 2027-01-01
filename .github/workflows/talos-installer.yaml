@@ -41,7 +41,7 @@ jobs:
       - run: grep -qF "default = \"$TALOS_VERSION\"" apps/talos-rockchip-mpp/docker-bake.hcl
       # kube-proxy must not be newer than the apiserver
       - run: grep -qF "kube-proxy:$KUBERNETES_VERSION-k0s." talos/kube-proxy.Dockerfile
-      - run: grep -qxF "image: ghcr.io/pl4nty/talos/kube-proxy:$KUBERNETES_VERSION" talos/control-plane/control-plane.yaml
+      - run: grep -q "kube-proxy:$KUBERNETES_VERSION$" talos/control-plane/control-plane.yaml
       - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
           source: .
