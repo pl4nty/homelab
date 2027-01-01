@@ -1,6 +1,6 @@
 # Turing RK1. Built by talos/docker-bake.hcl, since Image Factory only builds official extensions
 overlay:
-  image: ghcr.io/siderolabs/sbc-rockchip:v0.2.1@sha256:9ce1d1d2ca1c0866bafd9728bd12eb0ef70b386318b033db2c841ce35e33b882
+  image: ghcr.io/siderolabs/sbc-rockchip:v0.3.1@sha256:6efe9b3881c32ac1059007f0e7d23b68a4e31de609a71efdb23ab063df334b7f
   name: turingrk1
 customization:
   extraKernelArgs:
@@ -11,11 +11,11 @@ customization:
   systemExtensions:
     # digests from ghcr.io/siderolabs/extensions:v<talosVersion>: Sidero re-pushes tags for newer Talos releases
     officialExtensions:
-      - ghcr.io/siderolabs/iscsi-tools:v0.2.0@sha256:584e1d106e424d3e17ddd43bddf892b386748f10d11a9fd024a358f0d42c0a2e
-      - ghcr.io/siderolabs/nut-client:2.8.5@sha256:075e39d4c837ba07bdd97d7cd9aee444e5fe0d17515ee15dd07851827f117802
-      - ghcr.io/siderolabs/panfrost:20261019-v1.14.7@sha256:0edf1eb4dc2756c8c19a7d90bc717435a8866d2003126e43c3473e5c312e6b8a
-      - ghcr.io/siderolabs/rockchip-rknn:v1.14.7@sha256:d33f7f278848a7246f6525e36dc10d48729a88076dffc8d07ae1eaa63a8a2ad2
-      - ghcr.io/siderolabs/util-linux-tools:2.42.2@sha256:f93f23e96b28e00228cf9a006a15c1648bd5975be989adb1bee6c05c046001a1
+      - ghcr.io/siderolabs/iscsi-tools:v0.2.0@sha256:5c887effab3457700938b66b4de1ebd89f1c5025f20fd3a07b095d2994eec0fa
+      - ghcr.io/siderolabs/nut-client:2.8.5@sha256:e7d71549a3a78ff6187f20bb4e7b5976109194abe729aa37a7f2cdc472d8acde
+      - ghcr.io/siderolabs/panfrost:20261124-v1.15.0@sha256:a57be5a9b81a32a127cc74f80457a8f01e4c699410ad889b44129a6bf1cb23f1
+      - ghcr.io/siderolabs/rockchip-rknn:v1.15.0@sha256:ffd48006b02f23120d525ea3738e0f273551255f1be09ac59e7b2d6dcf9f1271
+      - ghcr.io/siderolabs/util-linux-tools:2.42.4@sha256:7ff6ddefecba73469302d1d0d4e5a5e8b727f81e68c4810334cd2872bf3d8540
       # built for one Talos kernel, so rebuild it with talosVersion. Its digest is in the
       # schematic ID, so a rebuild gets a new installer
       - ghcr.io/pl4nty/talos-rockchip-mpp:sha-1261b1a524c61f7bf0c7e53d0ebcc420b1f1500e@sha256:5f640eba8cbfcf968276e0cef70faf96f5bb28c757260b654c98a4b23b9a2b69

@@ -26,7 +26,7 @@ provisioning:
   minSize: 100GiB
   grow: true
 ---
-# rockchip-mpp, for Jellyfin and Frigate. These pull in vsi_iommu and rk3588_mpp_dt
+# rockchip-mpp, for Jellyfin and Frigate. rk_vcodec pulls in vsi_iommu and rk_dma_heaps. The device tree nodes are in the installer's DTB
 apiVersion: v1alpha1
 kind: KernelModuleConfig
 name: rk_vcodec
