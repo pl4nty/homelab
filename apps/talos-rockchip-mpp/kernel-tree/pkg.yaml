@@ -3,9 +3,8 @@
 # released kernel image ({{ .BUILD_ARG_PKGS_PREFIX }}/kernel:{{ .BUILD_ARG_PKGS }}),
 # and modules_prepare runs with the same LLVM toolchain as the Talos build.
 #
-# Talos' kernel patches aren't applied: the only header they change is
-# include/linux/ceph/ceph_fs.h, and the only config option they add is
-# CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT.
+# Talos' kernel patches are applied, as some change headers that modules compile
+# in. One adds an entry to arch/arm64/tools/cpucaps, which renumbers the rest.
 name: kernel-tree
 variant: scratch
 shell: /bin/bash
@@ -21,6 +20,10 @@ steps:
         destination: linux.tar.xz
         sha256: "{{ .linux_sha256 }}"
         sha512: "{{ .linux_sha512 }}"
+      - url: https://github.com/siderolabs/pkgs/archive/{{ .pkgs_ref }}.tar.gz
+        destination: pkgs.tar.gz
+        sha256: "{{ .pkgs_sha256 }}"
+        sha512: "{{ .pkgs_sha512 }}"
     env:
       ARCH: arm64
       LLVM: 1
@@ -29,6 +32,14 @@ steps:
         mkdir -p /src
         tar -xJf linux.tar.xz --strip-components=1 -C /src
         rm linux.tar.xz
+      - |
+        mkdir -p /pkgs
+        tar -xzf pkgs.tar.gz --strip-components=1 -C /pkgs --wildcards '*/kernel/build/patches/*.patch'
+        rm pkgs.tar.gz
+        cd /src
+        for patch in $(find /pkgs/kernel/build/patches -type f -name "*.patch" | sort); do
+          patch -p1 < "${patch}" || { echo "Failed to apply ${patch}"; exit 1; }
+        done
       - |
         /pkg/extract.py /kernel/boot/vmlinuz /tmp/Image
         /src/scripts/extract-ikconfig /tmp/Image > /src/.config
@@ -42,10 +53,8 @@ steps:
       - |
         cd /src
         test "$(cat include/config/kernel.release)" = "$(ls /kernel/usr/lib/modules)"
-        # the released kernel's config, not changed by olddefconfig, except the
-        # option Talos' unapplied lockdown patch adds
-        ignore='CONFIG_CC_VERSION_TEXT|CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT'
-        diff <(grep -Ev "${ignore}" .config) <(grep -Ev "${ignore}" /tmp/config)
+        # the released kernel's config, not changed by olddefconfig
+        diff <(grep -v CONFIG_CC_VERSION_TEXT .config) <(grep -v CONFIG_CC_VERSION_TEXT /tmp/config)
 finalize:
   - from: /src
     to: /src
