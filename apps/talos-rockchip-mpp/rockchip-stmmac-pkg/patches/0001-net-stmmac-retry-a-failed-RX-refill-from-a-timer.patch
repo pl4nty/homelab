@@ -1,0 +1,107 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 03:00:00 +0000
+Subject: [PATCH] net: stmmac: retry a failed RX refill from a timer
+
+If stmmac_rx_refill() can't allocate buffers until every RX descriptor is
+used, the DMA has nothing left to raise an RX interrupt with. NAPI still
+completes and waits for one, so RX stalls until the interface is reset,
+and the full RX FIFO sends pause frames that stall the switch.
+
+Sam Edwards' patch for this keeps polling instead. It wasn't merged: the
+maintainer asked for a threshold and a timer that runs napi_schedule(). This
+does that.
+
+Link: https://lkml.iu.edu/2604.0/00014.html
+---
+ drivers/net/ethernet/stmicro/stmmac/stmmac.h      |  1 +
+ drivers/net/ethernet/stmicro/stmmac/stmmac_main.c | 35 ++++++++++++++++++++++-
+ 2 files changed, 35 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/ethernet/stmicro/stmmac/stmmac.h b/drivers/net/ethernet/stmicro/stmmac/stmmac.h
+index 38866b6..bc03b34 100644
+--- a/drivers/net/ethernet/stmicro/stmmac/stmmac.h
++++ b/drivers/net/ethernet/stmicro/stmmac/stmmac.h
+@@ -142,6 +142,7 @@ struct stmmac_channel {
+ 	struct napi_struct rx_napi ____cacheline_aligned_in_smp;
+ 	struct napi_struct tx_napi ____cacheline_aligned_in_smp;
+ 	struct napi_struct rxtx_napi ____cacheline_aligned_in_smp;
++	struct timer_list rx_refill_timer;
+ 	struct stmmac_priv *priv_data;
+ 	spinlock_t lock;
+ 	u32 index;
+diff --git a/drivers/net/ethernet/stmicro/stmmac/stmmac_main.c b/drivers/net/ethernet/stmicro/stmmac/stmmac_main.c
+index c1065b9..24831ae 100644
+--- a/drivers/net/ethernet/stmicro/stmmac/stmmac_main.c
++++ b/drivers/net/ethernet/stmicro/stmmac/stmmac_main.c
+@@ -6091,6 +6091,21 @@ static int stmmac_rx(struct stmmac_priv *priv, int limit, u32 queue)
+ 	return count;
+ }
+ 
++static void stmmac_rx_refill_timer(struct timer_list *t)
++{
++	struct stmmac_channel *ch = timer_container_of(ch, t, rx_refill_timer);
++	struct stmmac_priv *priv = ch->priv_data;
++
++	if (likely(napi_schedule_prep(&ch->rx_napi))) {
++		unsigned long flags;
++
++		spin_lock_irqsave(&ch->lock, flags);
++		stmmac_disable_dma_irq(priv, priv->ioaddr, ch->index, 1, 0);
++		spin_unlock_irqrestore(&ch->lock, flags);
++		__napi_schedule(&ch->rx_napi);
++	}
++}
++
+ static int stmmac_napi_poll_rx(struct napi_struct *napi, int budget)
+ {
+ 	struct stmmac_channel *ch =
+@@ -6099,6 +6114,7 @@ static int stmmac_napi_poll_rx(struct napi_struct *napi, int budget)
+ 	struct stmmac_rxq_stats *rxq_stats;
+ 	u32 chan = ch->index;
+ 	int work_done;
++	u32 dirty;
+ 
+ 	rxq_stats = &priv->xstats.rxq_stats[chan];
+ 	u64_stats_update_begin(&rxq_stats->napi_syncp);
+@@ -6106,6 +6122,19 @@ static int stmmac_napi_poll_rx(struct napi_struct *napi, int budget)
+ 	u64_stats_update_end(&rxq_stats->napi_syncp);
+ 
+ 	work_done = stmmac_rx(priv, budget, chan);
++
++	/* If stmmac_rx_refill() failed, the DMA may have no descriptors left to
++	 * raise another RX interrupt with, so retry from a timer.
++	 */
++	dirty = stmmac_rx_dirty(priv, chan);
++	if (unlikely(work_done < budget && dirty >= STMMAC_RX_FILL_BATCH)) {
++		if (net_ratelimit())
++			netdev_warn(priv->dev,
++				    "RX queue %u: %u of %u buffers missing, retrying refill\n",
++				    chan, dirty, priv->dma_conf.dma_rx_size);
++		mod_timer(&ch->rx_refill_timer, jiffies + 1);
++	}
++
+ 	if (work_done < budget && napi_complete_done(napi, work_done)) {
+ 		unsigned long flags;
+ 
+@@ -7669,6 +7698,8 @@ static void stmmac_napi_add(struct net_device *dev)
+ 
+ 		if (queue < priv->plat->rx_queues_to_use) {
+ 			netif_napi_add(dev, &ch->rx_napi, stmmac_napi_poll_rx);
++			timer_setup(&ch->rx_refill_timer,
++				    stmmac_rx_refill_timer, 0);
+ 		}
+ 		if (queue < priv->plat->tx_queues_to_use) {
+ 			netif_napi_add_tx(dev, &ch->tx_napi,
+@@ -7692,8 +7723,10 @@ static void stmmac_napi_del(struct net_device *dev)
+ 	for (queue = 0; queue < maxq; queue++) {
+ 		struct stmmac_channel *ch = &priv->channel[queue];
+ 
+-		if (queue < priv->plat->rx_queues_to_use)
++		if (queue < priv->plat->rx_queues_to_use) {
++			timer_shutdown_sync(&ch->rx_refill_timer);
+ 			netif_napi_del(&ch->rx_napi);
++		}
+ 		if (queue < priv->plat->tx_queues_to_use)
+ 			netif_napi_del(&ch->tx_napi);
+ 		if (queue < priv->plat->rx_queues_to_use &&

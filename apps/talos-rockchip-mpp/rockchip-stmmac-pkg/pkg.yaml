@@ -1,0 +1,51 @@
+# The Talos kernel's own stmmac drivers with patches/ applied, built against the released
+# Talos kernel like rockchip-mpp-pkg. All of them are built, since the patch changes the
+# CRCs of the symbols they share. The Talos imager's depmod prefers extras/ to the stock copies.
+name: rockchip-stmmac-pkg
+variant: scratch
+shell: /bin/bash
+dependencies:
+  - stage: base
+  - stage: kernel-tree
+  - image: "{{ .BUILD_ARG_TOOLS_PREFIX }}/llvm:{{ .BUILD_ARG_TOOLS }}"
+  - image: "{{ .BUILD_ARG_PKGS_PREFIX }}/kernel:{{ .BUILD_ARG_PKGS }}"
+    platform: linux/arm64
+    to: /kernel
+steps:
+  - env:
+      ARCH: arm64
+      LLVM: 1
+    prepare:
+      - |
+        cd /src
+        for patch in $(find /pkg/patches -type f -name "*.patch" | sort); do
+          patch -p1 < "${patch}" || { echo "Failed to apply ${patch}"; exit 1; }
+        done
+        cp -r drivers/net/ethernet/stmicro/stmmac /build
+    build:
+      - |
+        make -C /src M=/build -j $(nproc) modules
+    install:
+      - |
+        export KERNELRELEASE=$(cat /src/include/config/kernel.release)
+        mkdir -p /rootfs/usr/lib/modules/${KERNELRELEASE}
+        make -C /src M=/build modules_install \
+          INSTALL_MOD_PATH=/rootfs/usr INSTALL_MOD_DIR=extras INSTALL_MOD_STRIP=1 DEPMOD=true \
+          CONFIG_MODULE_SIG_ALL=
+    test:
+      - |
+        export KERNELRELEASE=$(cat /src/include/config/kernel.release)
+        extras=/rootfs/usr/lib/modules/${KERNELRELEASE}/extras
+        for m in stmmac stmmac-platform dwmac-rk; do
+          grep -aq "vermagic=${KERNELRELEASE} " "${extras}/${m}.ko"
+        done
+        grep -aq "buffers missing, retrying refill" "${extras}/stmmac.ko"
+        # a stock copy of any of them would need the old CRCs
+        diff <(ls /kernel/usr/lib/modules/${KERNELRELEASE}/kernel/drivers/net/ethernet/stmicro/stmmac) <(ls "${extras}")
+        ! grep -Fq '~Module signature appended~' $(find /rootfs -name '*.ko')
+        test "$(find /rootfs/usr/lib/modules -type f | grep -vc '/extras/')" = 0
+      - |
+        fhs-validator /rootfs
+finalize:
+  - from: /rootfs
+    to: /

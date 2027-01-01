@@ -5,8 +5,10 @@ on:
     paths: &paths
       - .github/workflows/talos-installer.yaml
       - talos/Dockerfile
+      - talos/control-plane/control-plane.yaml
       - talos/docker-bake.hcl
       - talos/hardware/rk1-schematic.yaml
+      - talos/kube-proxy.Dockerfile
       - talos/topf.yaml
   push:
     branches: [main]
@@ -32,10 +34,14 @@ jobs:
       - working-directory: talos
         run: |
           yq '.nodes |= map(select(.factory))' topf.yaml > rk1-topf.yaml
-          echo "SCHEMATIC_ID=$(go run github.com/postfinance/topf/cmd/topf@v0.6.2 --topfconfig rk1-topf.yaml schematic-ids)" >> "$GITHUB_ENV"
+          echo "SCHEMATIC_ID=$(go run github.com/postfinance/topf/cmd/topf@v0.7.0 --topfconfig rk1-topf.yaml schematic-ids)" >> "$GITHUB_ENV"
           echo "TALOS_VERSION=v$(yq .talosVersion topf.yaml)" >> "$GITHUB_ENV"
+          echo "KUBERNETES_VERSION=v$(yq .kubernetesVersion topf.yaml)" >> "$GITHUB_ENV"
       # rockchip-mpp only loads on the Talos kernel it was built for, so a talosVersion bump needs an mpp rebuild first
       - run: grep -qF "default = \"$TALOS_VERSION\"" apps/talos-rockchip-mpp/docker-bake.hcl
+      # kube-proxy must not be newer than the apiserver
+      - run: grep -qF "kube-proxy:$KUBERNETES_VERSION-k0s." talos/kube-proxy.Dockerfile
+      - run: grep -q "kube-proxy:$KUBERNETES_VERSION$" talos/control-plane/control-plane.yaml
       - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
           source: .

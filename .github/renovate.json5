@@ -123,14 +123,13 @@
     },
     {
       customType: 'regex',
-      description: 'riscv64-capable kube-proxy in the Talos config',
+      description: 'kube-proxy image in the Talos config',
       managerFilePatterns: [
         '/^talos/control-plane/control-plane\\.yaml$/',
       ],
       matchStrings: [
-        'image: (?<depName>quay\\.io/k0sproject/kube-proxy):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\nimage: \\S+:(?<currentValue>\\S+)\n',
       ],
-      datasourceTemplate: 'docker',
     },
     {
       customType: 'regex',
@@ -302,6 +301,12 @@
         'siderolabs/talos',
       ],
       groupName: 'talos',
+    },
+    {
+      matchPackageNames: [
+        'quay.io/k0sproject/kube-proxy',
+      ],
+      versioning: 'regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-k0s\\.(?<build>\\d+)$',
     },
     {
       description: 'kube-proxy must not be newer than the apiserver',

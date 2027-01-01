@@ -33,10 +33,7 @@ spec:
               - '/Personal Vault/**'
               - --s3-no-check-bucket
               - --fast-list
-              - --rc
-              - --rc-enable-metrics
-              - --rc-no-auth
-              - --rc-addr=:5572
+              - --metrics-addr=:5572
               - --size-only
               # remotes have no hashes in common so can't use checksum, see rclone/rclone#6585
               # - --checksum

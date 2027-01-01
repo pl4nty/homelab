@@ -37,98 +37,6 @@ resource "azurerm_ssh_public_key" "work" {
   resource_group_name = azurerm_resource_group.rg_sharedservices.name
 }
 
-resource "azurerm_network_security_group" "vm_shared_germany_linux" {
-  location            = "australiaeast"
-  name                = "vm-shared-germany-linux-nsg"
-  resource_group_name = azurerm_resource_group.rg_sharedservices.name
-  security_rule = [{
-    access                                     = "Allow"
-    description                                = ""
-    destination_address_prefix                 = "*"
-    destination_address_prefixes               = []
-    destination_application_security_group_ids = []
-    destination_port_range                     = "*"
-    destination_port_ranges                    = []
-    direction                                  = "Inbound"
-    name                                       = "all"
-    priority                                   = 330
-    protocol                                   = "*"
-    source_address_prefix                      = "*"
-    source_address_prefixes                    = []
-    source_application_security_group_ids      = []
-    source_port_range                          = "*"
-    source_port_ranges                         = []
-    }, {
-    access                                     = "Allow"
-    description                                = ""
-    destination_address_prefix                 = "*"
-    destination_address_prefixes               = []
-    destination_application_security_group_ids = []
-    destination_port_range                     = "2099"
-    destination_port_ranges                    = []
-    direction                                  = "Inbound"
-    name                                       = "test"
-    priority                                   = 310
-    protocol                                   = "*"
-    source_address_prefix                      = "*"
-    source_address_prefixes                    = []
-    source_application_security_group_ids      = []
-    source_port_range                          = "*"
-    source_port_ranges                         = []
-    }, {
-    access                                     = "Allow"
-    description                                = ""
-    destination_address_prefix                 = "*"
-    destination_address_prefixes               = []
-    destination_application_security_group_ids = []
-    destination_port_range                     = "22"
-    destination_port_ranges                    = []
-    direction                                  = "Inbound"
-    name                                       = "SSH"
-    priority                                   = 300
-    protocol                                   = "Tcp"
-    source_address_prefix                      = "*"
-    source_address_prefixes                    = []
-    source_application_security_group_ids      = []
-    source_port_range                          = "*"
-    source_port_ranges                         = []
-    }, {
-    access                                     = "Allow"
-    description                                = ""
-    destination_address_prefix                 = "*"
-    destination_address_prefixes               = []
-    destination_application_security_group_ids = []
-    destination_port_range                     = "7777"
-    destination_port_ranges                    = []
-    direction                                  = "Inbound"
-    name                                       = "test2"
-    priority                                   = 320
-    protocol                                   = "*"
-    source_address_prefix                      = "*"
-    source_address_prefixes                    = []
-    source_application_security_group_ids      = []
-    source_port_range                          = "*"
-    source_port_ranges                         = []
-  }]
-}
-
-resource "azurerm_network_interface" "vm_shared_germany_win" {
-  accelerated_networking_enabled = true
-  ip_forwarding_enabled          = false
-  location                       = "germanywestcentral"
-  name                           = "vm-shared-germany-win637"
-  resource_group_name            = azurerm_resource_group.rg_sharedservices.name
-  ip_configuration {
-    name                          = "ipconfig1"
-    primary                       = true
-    private_ip_address            = "172.16.0.4"
-    private_ip_address_allocation = "Dynamic"
-    private_ip_address_version    = "IPv4"
-    public_ip_address_id          = azurerm_public_ip.vm_shared_germany_win.id
-    subnet_id                     = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/virtualNetworks/vnet-germanywestcentral-1/subnets/snet-germanywestcentral-1"
-  }
-}
-
 resource "azurerm_public_ip" "vm_shared" {
   allocation_method       = "Static"
   ddos_protection_mode    = "VirtualNetworkInherited"
@@ -284,30 +192,6 @@ resource "azurerm_virtual_network" "vnet_germanywestcentral_1" {
   }]
 }
 
-resource "azurerm_network_security_group" "vm_shared_germany_win" {
-  location            = "germanywestcentral"
-  name                = "vm-shared-germany-win-nsg"
-  resource_group_name = azurerm_resource_group.rg_sharedservices.name
-  security_rule = [{
-    access                                     = "Allow"
-    description                                = ""
-    destination_address_prefix                 = "*"
-    destination_address_prefixes               = []
-    destination_application_security_group_ids = []
-    destination_port_range                     = "3389"
-    destination_port_ranges                    = []
-    direction                                  = "Inbound"
-    name                                       = "RDP"
-    priority                                   = 300
-    protocol                                   = "Tcp"
-    source_address_prefix                      = "*"
-    source_address_prefixes                    = []
-    source_application_security_group_ids      = []
-    source_port_range                          = "*"
-    source_port_ranges                         = []
-  }]
-}
-
 resource "azurerm_virtual_network" "vnet_shared" {
   address_space                  = ["10.0.0.0/16"]
   location                       = "polandcentral"
@@ -353,23 +237,6 @@ resource "azurerm_network_security_group" "vmsharednsg261" {
   }]
 }
 
-resource "azurerm_network_interface" "vm_shared_germany_linux" {
-  accelerated_networking_enabled = true
-  ip_forwarding_enabled          = false
-  location                       = "australiaeast"
-  name                           = "vm-shared-germany-linux885"
-  resource_group_name            = azurerm_resource_group.rg_sharedservices.name
-  ip_configuration {
-    name                          = "ipconfig1"
-    primary                       = true
-    private_ip_address            = "172.16.0.4"
-    private_ip_address_allocation = "Dynamic"
-    private_ip_address_version    = "IPv4"
-    public_ip_address_id          = azurerm_public_ip.vm_shared_germany_linux.id
-    subnet_id                     = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/virtualNetworks/vnet-australiaeast-1/subnets/snet-australiaeast-1"
-  }
-}
-
 resource "azurerm_service_plan" "unzipeverything" {
   location                        = "australiaeast"
   name                            = "UnzipEverythin-srv-nqwdm"
@@ -396,54 +263,6 @@ resource "azurerm_application_insights" "appi_tenantlookup" {
   resource_group_name                  = azurerm_resource_group.rg_sharedservices.name
   retention_in_days                    = 90
   workspace_id                         = azurerm_log_analytics_workspace.law_shared.id
-}
-
-resource "azurerm_windows_virtual_machine" "vm_shared_germany_win" {
-  admin_password                                         = random_password.vm.result
-  admin_username                                         = "azureuser"
-  allow_extension_operations                             = true
-  automatic_updates_enabled                              = true
-  bypass_platform_safety_checks_on_user_schedule_enabled = false
-  computer_name                                          = "vm-shared-germa"
-  disk_controller_type                                   = "NVMe"
-  encryption_at_host_enabled                             = false
-  extensions_time_budget                                 = "PT1H30M"
-  hotpatching_enabled                                    = false
-  license_type                                           = "Windows_Client"
-  location                                               = "germanywestcentral"
-  name                                                   = "vm-shared-germany-win"
-  network_interface_ids                                  = [azurerm_network_interface.vm_shared_germany_win.id]
-  patch_assessment_mode                                  = "ImageDefault"
-  patch_mode                                             = "AutomaticByOS"
-  priority                                               = "Regular"
-  provision_vm_agent                                     = true
-  resource_group_name                                    = azurerm_resource_group.rg_sharedservices.name
-  secure_boot_enabled                                    = false
-  size                                                   = "Standard_D8alds_v6"
-  vtpm_enabled                                           = false
-  zone                                                   = "1"
-  additional_capabilities {
-    hibernation_enabled = false
-    ultra_ssd_enabled   = false
-  }
-  os_disk {
-    caching                   = "ReadWrite"
-    disk_size_gb              = 127
-    name                      = "vm-shared-germany-win_OsDisk_1_96da6625262843f78bd1f3a6b2b91391"
-    storage_account_type      = "Premium_LRS"
-    write_accelerator_enabled = false
-  }
-  source_image_reference {
-    offer     = "windows-11"
-    publisher = "microsoftwindowsdesktop"
-    sku       = "win11-25h2-ent"
-    version   = "latest"
-  }
-  boot_diagnostics {}
-
-  lifecycle {
-    ignore_changes = [admin_password]
-  }
 }
 
 resource "azurerm_windows_virtual_machine" "vm_shared" {
@@ -495,19 +314,6 @@ resource "azurerm_windows_virtual_machine" "vm_shared" {
   }
 }
 
-resource "azurerm_public_ip" "vm_shared_germany_win" {
-  allocation_method       = "Static"
-  ddos_protection_mode    = "VirtualNetworkInherited"
-  idle_timeout_in_minutes = 4
-  ip_version              = "IPv4"
-  location                = "germanywestcentral"
-  name                    = "vm-shared-germany-win-ip"
-  resource_group_name     = azurerm_resource_group.rg_sharedservices.name
-  sku                     = "Standard"
-  sku_tier                = "Regional"
-  zones                   = ["1"]
-}
-
 resource "azurerm_key_vault" "unzipeverything_kv_nqwdm" {
   access_policy = [{
     application_id          = ""
@@ -542,28 +348,6 @@ resource "azurerm_key_vault" "unzipeverything_kv_nqwdm" {
     bypass         = "AzureServices"
     default_action = "Allow"
   }
-}
-
-resource "azurerm_managed_disk" "vm_shared_germany_linux" {
-  create_option                     = "FromImage"
-  disk_iops_read_write              = 120
-  disk_mbps_read_write              = 25
-  disk_size_gb                      = 30
-  hyper_v_generation                = "V2"
-  image_reference_id                = "/Subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/Providers/Microsoft.Compute/Locations/australiaeast/Publishers/debian/ArtifactTypes/VMImage/Offers/debian-13/Skus/13-gen2/Versions/0.20261001.2618"
-  location                          = "australiaeast"
-  name                              = "vm-shared-germany-linux_OsDisk_1_5d0ae1b3a2f9445e95025b0c01465bc5"
-  network_access_policy             = "AllowAll"
-  on_demand_bursting_enabled        = false
-  optimized_frequent_attach_enabled = false
-  os_type                           = "Linux"
-  performance_plus_enabled          = false
-  public_network_access_enabled     = true
-  resource_group_name               = azurerm_resource_group.rg_sharedservices.name
-  storage_account_type              = "Premium_LRS"
-  tier                              = "P4"
-  trusted_launch_enabled            = false
-  zone                              = "1"
 }
 
 resource "azurerm_storage_account" "unzipeverythingstgnqwdm" {
@@ -610,19 +394,6 @@ resource "azurerm_storage_account" "unzipeverythingstgnqwdm" {
   }
 }
 
-resource "azurerm_public_ip" "vm_shared_germany_linux" {
-  allocation_method       = "Static"
-  ddos_protection_mode    = "VirtualNetworkInherited"
-  idle_timeout_in_minutes = 4
-  ip_version              = "IPv4"
-  location                = "australiaeast"
-  name                    = "vm-shared-germany-linux-ip"
-  resource_group_name     = azurerm_resource_group.rg_sharedservices.name
-  sku                     = "Standard"
-  sku_tier                = "Regional"
-  zones                   = ["1"]
-}
-
 resource "azurerm_bastion_host" "vm_shared_vnet_bastion" {
   copy_paste_enabled        = true
   file_copy_enabled         = false
@@ -637,51 +408,6 @@ resource "azurerm_bastion_host" "vm_shared_vnet_bastion" {
   sku                       = "Developer"
   tunneling_enabled         = false
   virtual_network_id        = azurerm_virtual_network.vm_shared.id
-}
-
-resource "azurerm_linux_virtual_machine" "vm_shared_germany_linux" {
-  admin_username                                         = "azureuser"
-  allow_extension_operations                             = true
-  bypass_platform_safety_checks_on_user_schedule_enabled = false
-  computer_name                                          = "vm-shared-germany-linux"
-  disable_password_authentication                        = true
-  disk_controller_type                                   = "NVMe"
-  encryption_at_host_enabled                             = false
-  extensions_time_budget                                 = "PT1H30M"
-  location                                               = "australiaeast"
-  name                                                   = "vm-shared-germany-linux"
-  network_interface_ids                                  = [azurerm_network_interface.vm_shared_germany_linux.id]
-  patch_assessment_mode                                  = "ImageDefault"
-  patch_mode                                             = "ImageDefault"
-  priority                                               = "Regular"
-  provision_vm_agent                                     = true
-  resource_group_name                                    = azurerm_resource_group.rg_sharedservices.name
-  secure_boot_enabled                                    = false
-  size                                                   = "Standard_D8alds_v7"
-  vtpm_enabled                                           = false
-  zone                                                   = "1"
-  additional_capabilities {
-    hibernation_enabled = false
-    ultra_ssd_enabled   = false
-  }
-  admin_ssh_key {
-    public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDEU2mXFElnWMhVk0A5TNuFPxJ2YRQG45qcJLDdGMlbjetvfm7yusHaCCWiniOJjbhUNgXYQy/fAKw52w1pEhy26W/56nv9Jp94+/5ww+/WURBPPPQIEb46wh6rW4D7eXKk2fdwj1b3KIQ5KoRN/eOICF5j26et0P24AX6P5qhyB9FwwR41T5uK6vIxMqN3hXwaGJmp6fqMpMTkpeKMlo3nzZbVAeYk56QljqZ28uXIccjjIzMaXjdziUIJLNzY2WMKuJ1feftXk/ihuA2gfdcZUFHjm4NGB7/ylOflXV36H72sgiVFaUjE3VG8GChTwO+orQcSoeTpZ/jqDpdvyrEVhWLoIflElqqCWY2/fNQqJEj9uaLkb9JI/6MJxj5s5WeW7Udr3/ypGzuuSIiUJ6APKG63lLR2WnYPNomltprDinnluQ+NTD8gf8jOQDK63mYMZiU+Z+aXO+6+Z6eE2azrIoDvwnd/dUFyTJfb75vREHpHR4AGDzjFkU3K8eXFlMU= generated-by-azure"
-    username   = "azureuser"
-  }
-  os_disk {
-    caching                   = "ReadWrite"
-    disk_size_gb              = 30
-    name                      = "vm-shared-germany-linux_OsDisk_1_5d0ae1b3a2f9445e95025b0c01465bc5"
-    storage_account_type      = "Premium_LRS"
-    write_accelerator_enabled = false
-  }
-  source_image_reference {
-    offer     = "debian-13"
-    publisher = "debian"
-    sku       = "13-gen2"
-    version   = "latest"
-  }
-  boot_diagnostics {}
 }
 
 resource "azurerm_storage_account" "wingetselfhost" {
@@ -1029,28 +755,6 @@ resource "azurerm_network_security_group" "vm_shared" {
   }]
 }
 
-resource "azurerm_managed_disk" "vm_shared_germany_win" {
-  create_option                     = "FromImage"
-  disk_iops_read_write              = 500
-  disk_mbps_read_write              = 100
-  disk_size_gb                      = 127
-  hyper_v_generation                = "V2"
-  image_reference_id                = "/Subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/Providers/Microsoft.Compute/Locations/GermanyWestCentral/Publishers/microsoftwindowsdesktop/ArtifactTypes/VMImage/Offers/windows-11/Skus/win11-25h2-ent/Versions/26200.9457.260913"
-  location                          = "germanywestcentral"
-  name                              = "vm-shared-germany-win_OsDisk_1_96da6625262843f78bd1f3a6b2b91391"
-  network_access_policy             = "AllowAll"
-  on_demand_bursting_enabled        = false
-  optimized_frequent_attach_enabled = false
-  os_type                           = "Windows"
-  performance_plus_enabled          = false
-  public_network_access_enabled     = true
-  resource_group_name               = azurerm_resource_group.rg_sharedservices.name
-  storage_account_type              = "Premium_LRS"
-  tier                              = "P10"
-  trusted_launch_enabled            = false
-  zone                              = "1"
-}
-
 resource "azurerm_key_vault" "kv_shared_aue" {
   enabled_for_deployment          = false
   enabled_for_disk_encryption     = false
@@ -1107,16 +811,6 @@ import {
 }
 
 import {
-  to = azurerm_network_security_group.vm_shared_germany_linux
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/networkSecurityGroups/vm-shared-germany-linux-nsg"
-}
-
-import {
-  to = azurerm_network_interface.vm_shared_germany_win
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/networkInterfaces/vm-shared-germany-win637"
-}
-
-import {
   to = azurerm_public_ip.vm_shared
   id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/publicIPAddresses/vm-shared-ip"
 }
@@ -1167,11 +861,6 @@ import {
 }
 
 import {
-  to = azurerm_network_security_group.vm_shared_germany_win
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/networkSecurityGroups/vm-shared-germany-win-nsg"
-}
-
-import {
   to = azurerm_virtual_network.vnet_shared
   id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/virtualNetworks/vnet-shared"
 }
@@ -1179,11 +868,6 @@ import {
 import {
   to = azurerm_network_security_group.vmsharednsg261
   id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/networkSecurityGroups/vmsharednsg261"
-}
-
-import {
-  to = azurerm_network_interface.vm_shared_germany_linux
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/networkInterfaces/vm-shared-germany-linux885"
 }
 
 import {
@@ -1197,18 +881,8 @@ import {
 }
 
 import {
-  to = azurerm_windows_virtual_machine.vm_shared_germany_win
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Compute/virtualMachines/vm-shared-germany-win"
-}
-
-import {
   to = azurerm_windows_virtual_machine.vm_shared
   id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Compute/virtualMachines/vm-shared"
-}
-
-import {
-  to = azurerm_public_ip.vm_shared_germany_win
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/publicIPAddresses/vm-shared-germany-win-ip"
 }
 
 import {
@@ -1217,28 +891,13 @@ import {
 }
 
 import {
-  to = azurerm_managed_disk.vm_shared_germany_linux
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Compute/disks/vm-shared-germany-linux_OsDisk_1_5d0ae1b3a2f9445e95025b0c01465bc5"
-}
-
-import {
   to = azurerm_storage_account.unzipeverythingstgnqwdm
   id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Storage/storageAccounts/unzipeverythingstgnqwdm"
 }
 
 import {
-  to = azurerm_public_ip.vm_shared_germany_linux
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/publicIPAddresses/vm-shared-germany-linux-ip"
-}
-
-import {
   to = azurerm_bastion_host.vm_shared_vnet_bastion
   id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/bastionHosts/vm-shared-vnet-bastion"
-}
-
-import {
-  to = azurerm_linux_virtual_machine.vm_shared_germany_linux
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Compute/virtualMachines/vm-shared-germany-linux"
 }
 
 import {
@@ -1294,11 +953,6 @@ import {
 import {
   to = azurerm_network_security_group.vm_shared
   id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Network/networkSecurityGroups/vm-shared-nsg"
-}
-
-import {
-  to = azurerm_managed_disk.vm_shared_germany_win
-  id = "/subscriptions/8e8bbf73-03c1-44da-a079-6db5df3c079d/resourceGroups/rg-sharedservices/providers/Microsoft.Compute/disks/vm-shared-germany-win_OsDisk_1_96da6625262843f78bd1f3a6b2b91391"
 }
 
 import {
