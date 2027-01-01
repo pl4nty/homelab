@@ -12,6 +12,7 @@ encoders that Jellyfin's RKMPP transcoding uses, and the NPU that Frigate uses.
 | `vsi_iommu` | | the Verisilicon IOMMU in front of the AV1 decoder |
 | `rk_dma_heaps` | `/dev/dma_heap/system-{uncached,uncached-dma32,dma32}` | the vendor kernel's DMA heaps, for userspace MPP |
 | `rknpu` | `/dev/dri/renderD*` (`rknpu`) | the NPU's 3 cores, for librknnrt (Frigate's RKNN detector) |
+| `stmmac`, `stmmac-platform`, `dwmac-*` | `end0` | the kernel's own Ethernet drivers, patched to recover from a failed RX refill |
 
 The JPEG encoder cores aren't ported.
 
@@ -31,6 +32,11 @@ The JPEG encoder cores aren't ported.
   system heaps. Userspace MPP uses DMA heaps only when all four exist, and never syncs a buffer from
   an uncached heap, so those are flushed from the CPU caches when allocated and mapped
   write-combined. `rk_vcodec` references a symbol it exports too.
+- **Ethernet**: when memory runs short, stock stmmac can use up its RX buffers and never receive
+  again until the interface is reset. `rockchip-stmmac-pkg/patches` retries the refill from a timer
+  and logs `buffers missing, retrying refill`. The patch changes the CRCs of the symbols these
+  drivers share, so all of them are rebuilt. The Talos imager's depmod prefers `extras/`, so they
+  replace the stock ones.
 - **Vendor kernel APIs**: with their vendor Kconfig options off, the vendor
   headers stub out the OPP, IPA, system monitor, DDR DVFS and TF-A calls.
   `src/compat` replaces `pm_domains.h`, which declares functions mainline
@@ -59,6 +65,7 @@ except that it doesn't build a kernel.
 | `kernel-tree` | Linux source and `modules_prepare` with Sidero's LLVM. The config and `Module.symvers` come from the released `ghcr.io/siderolabs/kernel`: `symvers.py` reads the export tables and CRCs out of its `Image`, and checks them against its own modules. |
 | `rockchip-mpp-pkg` | downloads, patches and builds the modules, and preprocesses the device tree nodes |
 | `rockchip-rknpu-pkg` | builds `rknpu` |
+| `rockchip-stmmac-pkg` | patches and builds the kernel's stmmac drivers |
 | `rockchip-mpp` | the extension |
 
 `docker-bake.hcl` pins Talos v1.15.0's `PKGS` and `TOOLS`. CI pushes
@@ -88,6 +95,7 @@ and there's no mainline encoder, so the port is needed until both change.
 - **Uncached heaps**: they rely on the CPU never holding a dirty line for their pages through the
   kernel's cached linear map, as on the BSP.
 - **rkvdec core1**: the nodes keep the vendor address `fdc48000`; mainline uses `fdc40000`.
+- **Ethernet**: a patched driver that doesn't load takes the node off the network. Upgrade one node first.
 - **Boot DTB**: a bad node affects boot, not just the modules. Upgrade one node first.
 - **RGA user pointers**: memory `get_user_pages` can't pin goes through
   `follow_pfnmap_start()`, which accepts only `VM_IO`/`VM_PFNMAP` mappings.

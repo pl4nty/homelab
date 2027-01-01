@@ -9,7 +9,8 @@ The modules aren't signed with the Talos key, so the installer also needs
 
 ## Usage
 
-The modules don't autoload: load `rk_vcodec` (`/dev/mpp_service`), `rga3` (`/dev/rga`) and
+The patched stmmac Ethernet drivers replace the kernel's own, and autoload like them. The other
+modules don't autoload: load `rk_vcodec` (`/dev/mpp_service`), `rga3` (`/dev/rga`) and
 `rknpu` (the NPU's DRM render node).
 `rk_vcodec` and `rga3` need the device tree nodes in `/usr/local/share/rockchip-mpp/rk3588-mpp.dtsi`
 in the board DTB, which `talos/Dockerfile` adds when it builds the RK1 installer.
@@ -37,4 +38,6 @@ rk_vcodec ... - Live ... (OE)
 rknpu ... - Live ... (OE)
 vsi_iommu ... - Live ... (OE)
 ❯ talosctl -n <node> ls /dev | grep -E 'mpp_service|rga'
+❯ talosctl -n <node> read /sys/module/stmmac/taint
+OE
 ```

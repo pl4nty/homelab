@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Writes the vmlinux part of Module.symvers from a released kernel: the export
+Writes Module.symvers from a released kernel. The vmlinux part is the export
 table and its CRCs in the arm64 Image, located with System.map. Linux 7.x has
 one table (__ksymtab, __kcrctab) and marks GPL-only exports in __kflagstab;
 older kernels have a second table for them (__ksymtab_gpl, __kcrctab_gpl).
 Then checks the CRCs against the __versions sections of the kernel's own
-modules.
+modules. Those also give the CRCs of the symbols that modules import from each
+other, and modules.symbols says which module exports them.
 
 usage: symvers.py <Image> <System.map> <modules dir> > Module.symvers
 """
@@ -76,7 +77,15 @@ def main():
     image = Path(sys.argv[1]).read_bytes()
     table = exports(image, symbols(sys.argv[2]))
 
+    owners = {}
+    for path in Path(sys.argv[3]).glob("*/modules.symbols"):
+        for line in path.read_text().splitlines():
+            if line.startswith("alias symbol:"):
+                _, symbol, module = line.split()
+                owners[symbol.removeprefix("symbol:")] = module
+
     checked = 0
+    imported = {}
     for root, _, files in os.walk(sys.argv[3]):
         for f in files:
             if not f.endswith(".ko"):
@@ -88,6 +97,8 @@ def main():
                             f"CRC mismatch for {name} in {f}: {table[name][0]:#010x} != {crc:#010x}"
                         )
                     checked += 1
+                elif name in owners:
+                    imported[name] = crc
     if checked == 0:
         sys.exit("no module CRCs to check against")
     print(
@@ -97,6 +108,8 @@ def main():
 
     for name, (crc, kind, ns) in sorted(table.items()):
         print(f"0x{crc:08x}\t{name}\tvmlinux\t{kind}\t{ns}")
+    for name, crc in sorted(imported.items()):
+        print(f"0x{crc:08x}\t{name}\t{owners[name]}\tEXPORT_SYMBOL_GPL\t")
 
 
 main()
