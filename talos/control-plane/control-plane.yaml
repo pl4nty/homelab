@@ -7,6 +7,8 @@ reserved:
 apiVersion: v1alpha1
 kind: KubeProxyConfig
 mode: nftables
+# renovate: datasource=github-releases depName=kubernetes/kubernetes
+image: ghcr.io/pl4nty/talos/kube-proxy:v1.38.0
 ---
 # enforces NetworkPolicies. Takes effect when the bootstrap manifests are synced (talosctl upgrade-k8s)
 apiVersion: v1alpha1
