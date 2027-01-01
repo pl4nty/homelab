@@ -16,11 +16,15 @@ spec:
           command:
             - uvx
           args:
-            - git+https://github.com/jkawamoto/mcp-youtube-transcript
+            - git+https://github.com/jkawamoto/mcp-youtube-transcript@$(MCP_VERSION)
           volumeMounts:
             - name: tmp
               mountPath: /tmp
           env:
+            # yt-dlp isn't pinned by this, so a restart still picks up its fixes for YouTube changes
+            - name: MCP_VERSION
+              # renovate: datasource=github-tags depName=jkawamoto/mcp-youtube-transcript
+              value: "v0.8.5"
             - name: HOME
               value: /tmp
             - name: XDG_CACHE_HOME
