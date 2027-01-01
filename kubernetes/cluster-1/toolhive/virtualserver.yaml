@@ -93,21 +93,6 @@ spec:
               description: >-
                 Latest API version and POST actions for an Azure resource type. Always set resourceType:
                 without it the reply is about 290,000 characters and takes about 20 seconds.
-        - workload: calendar
-          overrides:
-            list_events:
-              description: >-
-                List events from the default calendar in a time range. Other calendars are never read:
-                calendar_ids is ignored. Times in the reply are UTC without an offset, so convert them.
-                Exactly 50 events (or the limit you set) means more may exist.
-            list_events_today:
-              description: >-
-                List events from the default calendar for the current UTC day, which is not the user's local day.
-                For the user's today, call list_events with start and end in their time zone.
-            search_events:
-              description: >-
-                Search events in a time range. Returns at most 10, without saying that more exist: narrow the
-                range if you get 10. Times in the reply are UTC without an offset, so convert them.
         - workload: google-maps
           overrides:
             maps_directions:
