@@ -6,12 +6,14 @@ dependencies:
   # in siderolabs/extensions this would be the {{ .BUILD_ARG_PKGS_PREFIX }}/rockchip-mpp-pkg image
   - stage: rockchip-mpp-pkg
   - stage: rockchip-rknpu-pkg
+  - stage: rockchip-stmmac-pkg
 steps:
   - install:
       - |
-        mkdir -p /rootfs/usr/lib/modules
+        mkdir -p /rootfs/usr/lib/modules /rootfs/usr/local/share
 
         cp -R /usr/lib/modules/* /rootfs/usr/lib/modules
+        cp -R /usr/local/share/rockchip-mpp /rootfs/usr/local/share/
   - test:
       - |
         mkdir -p /extensions-validator-rootfs

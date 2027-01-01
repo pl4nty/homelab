@@ -63,3 +63,11 @@ int rockchip_iommu_force_reset(struct device *dev)
 
 	return rockchip_iommu_enable(dev);
 }
+
+/*
+ * references vsi_iommu, so it loads first and the AV1 decoder finds its IOMMU driver, and
+ * rk_dma_heaps, for userspace MPP
+ */
+void vsi_iommu_dep(void);
+void rk_dma_heaps_dep(void);
+static void (*const mpp_deps[])(void) __used = { vsi_iommu_dep, rk_dma_heaps_dep };
