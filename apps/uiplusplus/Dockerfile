@@ -1,5 +1,5 @@
 # Use the official Ruby image as the base image
-FROM --platform=$BUILDPLATFORM ruby:4.0.10@sha256:d5115d88dd8b35eaea515d02f12c29aba5d2c4db287016914201b2f008a76476 AS build
+FROM --platform=$BUILDPLATFORM ruby:4.0.10@sha256:cac7ef0b451e3e19621bc7991f8dd0dd045f4ee57fe208ffbd2e23a9cfc38d49 AS build
 
 # Set the working directory
 WORKDIR /usr/src/app
@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tzdata-legacy
 RUN bundle exec jekyll build --source website --destination _site
 
 # Use the static web server image to serve the built files
-FROM joseluisq/static-web-server:2.44.3@sha256:ccf2d666ffe5f8ef2ec96bc40f07757605998c04b78f7d8fdb98a584dd4f5717
+FROM joseluisq/static-web-server:2.44.4@sha256:9816c7236b4ff2b591f0866870943efd56887803bf6fd4e7d7195790933b58d9
 
 # Copy the built site to the public directory
 COPY --from=build /usr/src/app/_site /public

@@ -9,6 +9,14 @@ spec:
   telemetryConfigRef:
     name: toolhive
   replicas: 2
+  podTemplateSpec:
+    spec:
+      containers:
+        - name: vmcp
+          resources:
+            limits:
+              # the operator default of 512Mi was OOM killed by large parallel replies
+              memory: 1Gi
   sessionStorage:
     provider: redis
     address: redis.toolhive-system.svc:6379
@@ -74,11 +82,6 @@ spec:
   outgoingAuth:
     source: discovered
   config:
-    aggregation:
-      tools:
-        # FlowSavvy tools: replaced by the official connector, server kept running
-        - workload: selfhost
-          excludeAll: true
     codeMode:
       enabled: true
 ---

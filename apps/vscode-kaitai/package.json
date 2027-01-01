@@ -484,7 +484,7 @@
     "@types/node": "26.6.12",
     "@types/vscode": "1.90.0",
     "esbuild": "0.28.2",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "icon": "media/icon.png"
 }

@@ -19,7 +19,7 @@ spec:
           main:
             image:
               repository: ghcr.io/pl4nty/flares
-              tag: latest@sha256:e7f606001bed97468a5997acb84bb597c8e448ad9b5a00826c46f3abd9caa29b
+              tag: latest@sha256:17af2f2ab0d0b33a1d9242f9955f3fd90ac759739961ba7ac730cbf06b211833
             # flares moved to subcommands, the old --all --export flags now fail with usage
             args:
               - export

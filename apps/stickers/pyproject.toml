@@ -14,11 +14,11 @@ dependencies = [
   "numpy==2.5.5",
   "opencv-python-headless==5.1.0.95",
   "pillow==13.0.0",
-  "anthropic==2.20.0",
+  "anthropic==2.23.0",
   "pydantic==2.14.4",
-  "fastapi==0.168.0",
-  "uvicorn==0.56.0",
-  "python-multipart==0.0.34",
+  "fastapi==0.168.3",
+  "uvicorn==0.58.0",
+  "python-multipart==0.0.37",
 ]
 
 [project.optional-dependencies]

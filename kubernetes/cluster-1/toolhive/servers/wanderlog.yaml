@@ -10,7 +10,7 @@ spec:
     name: toolhive
   externalAuthConfigRef:
     name: wanderlog
-  image: ghcr.io/pl4nty/wanderlog-mcp:latest@sha256:195d955cd14563faee265c7ade8490dccbc184c10c817f3f787abc289beb3ec2
+  image: ghcr.io/pl4nty/wanderlog-mcp:latest@sha256:08dafc149395be890ee8cd1690e710f8534b8ec070e9d913bdca52e537b3b912
   transport: streamable-http
   mcpPort: 3000
   # Upstream's image has no USER; run as the node image's node user
