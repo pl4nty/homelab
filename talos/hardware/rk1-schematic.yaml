@@ -18,4 +18,4 @@ customization:
       - ghcr.io/siderolabs/util-linux-tools:2.42.4@sha256:7ff6ddefecba73469302d1d0d4e5a5e8b727f81e68c4810334cd2872bf3d8540
       # built for one Talos kernel, so rebuild it with talosVersion. Its digest is in the
       # schematic ID, so a rebuild gets a new installer
-      - ghcr.io/pl4nty/talos-rockchip-mpp:sha-a4c6c56f1c58fc5342dcda2876186a2e52afe78e@sha256:fd9b5eef2be6b1b89955918e592dbbc9267399bffc5fdf5ba43f05065d93bb81
+      - ghcr.io/pl4nty/talos-rockchip-mpp:sha-ec1f97e31e685c6d32ee2720f2112f699b4bfea1@sha256:b2690bc95098061494de5724f3e7b1b061b3fb9c54781288e648f42c8308bd23
