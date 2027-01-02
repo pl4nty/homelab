@@ -1,0 +1,1383 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index d5ed0372a9..1b88157cb8 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -922,6 +922,11 @@
+             android:exported="false"
+             android:theme="@style/Theme.Signal.DayNight.NoActionBar" />
+ 
++        <activity
++            android:name="au.tplant.onetimepad.OneTimePadActivity"
++            android:exported="false"
++            android:theme="@style/Theme.Signal.DayNight.NoActionBar" />
++
+         <activity
+             android:name="im.molly.unifiedpush.components.settings.app.notifications.MollySocketQrScannerActivity"
+             android:configChanges="touchscreen|keyboard|keyboardHidden|orientation|screenLayout|screenSize"
+diff --git a/app/src/main/java/au/tplant/onetimepad/OneTimePadActivity.kt b/app/src/main/java/au/tplant/onetimepad/OneTimePadActivity.kt
+new file mode 100644
+index 0000000000..236ba94d7d
+--- /dev/null
++++ b/app/src/main/java/au/tplant/onetimepad/OneTimePadActivity.kt
+@@ -0,0 +1,60 @@
++package au.tplant.onetimepad
++
++import android.content.Context
++import android.content.Intent
++import android.os.Bundle
++import androidx.activity.compose.setContent
++import androidx.activity.result.contract.ActivityResultContracts
++import androidx.compose.runtime.getValue
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import org.signal.core.models.recipients.RecipientId
++import org.signal.core.ui.compose.theme.SignalTheme
++import org.signal.core.ui.viewModel
++import org.signal.core.util.getParcelableExtraCompat
++import org.thoughtcrime.securesms.PassphraseRequiredActivity
++import org.thoughtcrime.securesms.dependencies.AppDependencies
++
++class OneTimePadActivity : PassphraseRequiredActivity() {
++
++  companion object {
++    private const val EXTRA_RECIPIENT_ID = "recipient_id"
++
++    @JvmStatic
++    fun createIntent(context: Context, recipientId: RecipientId): Intent {
++      return Intent(context, OneTimePadActivity::class.java).apply {
++        putExtra(EXTRA_RECIPIENT_ID, recipientId)
++      }
++    }
++  }
++
++  private val viewModel by viewModel {
++    OneTimePadViewModel(
++      application = AppDependencies.application,
++      recipientId = intent.getParcelableExtraCompat(EXTRA_RECIPIENT_ID, RecipientId::class.java)!!
++    )
++  }
++
++  private val openPadFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
++    if (uri != null) {
++      viewModel.importPad(uri)
++    }
++  }
++
++  override fun onCreate(savedInstanceState: Bundle?, ready: Boolean) {
++    super.onCreate(savedInstanceState, ready)
++
++    setContent {
++      val state by viewModel.state.collectAsStateWithLifecycle()
++
++      SignalTheme {
++        OneTimePadScreen(
++          state = state,
++          onNavigationClick = { supportFinishAfterTransition() },
++          onImportClick = { openPadFile.launch(arrayOf("*/*")) },
++          onRemoveConfirmed = viewModel::removePad,
++          onImportErrorDismissed = viewModel::dismissImportError
++        )
++      }
++    }
++  }
++}
+diff --git a/app/src/main/java/au/tplant/onetimepad/OneTimePadCipher.kt b/app/src/main/java/au/tplant/onetimepad/OneTimePadCipher.kt
+new file mode 100644
+index 0000000000..82781c2de5
+--- /dev/null
++++ b/app/src/main/java/au/tplant/onetimepad/OneTimePadCipher.kt
+@@ -0,0 +1,51 @@
++package au.tplant.onetimepad
++
++import java.nio.ByteBuffer
++import java.security.MessageDigest
++
++/**
++ * XOR with pad bytes plus a Wegman-Carter MAC. Each message uses [padLength] pad bytes: the first [Poly1305.KEY_LENGTH]
++ * key the MAC and the rest are XORed with the plaintext. The MAC covers the pad offset and the ciphertext.
++ */
++object OneTimePadCipher {
++
++  fun padLength(plaintextLength: Int): Int {
++    return Poly1305.KEY_LENGTH + plaintextLength
++  }
++
++  fun encrypt(offset: Long, padBytes: ByteArray, plaintext: ByteArray): Sealed {
++    require(padBytes.size == padLength(plaintext.size))
++
++    val ciphertext = xor(plaintext, padBytes)
++    val mac = Poly1305.mac(padBytes.copyOf(Poly1305.KEY_LENGTH), macInput(offset, ciphertext))
++
++    return Sealed(ciphertext, mac)
++  }
++
++  /**
++   * Returns the plaintext, or null if [mac] does not match.
++   */
++  fun decrypt(offset: Long, padBytes: ByteArray, ciphertext: ByteArray, mac: ByteArray): ByteArray? {
++    require(padBytes.size == padLength(ciphertext.size))
++
++    val expectedMac = Poly1305.mac(padBytes.copyOf(Poly1305.KEY_LENGTH), macInput(offset, ciphertext))
++    if (!MessageDigest.isEqual(expectedMac, mac)) {
++      return null
++    }
++
++    return xor(ciphertext, padBytes)
++  }
++
++  private fun xor(data: ByteArray, padBytes: ByteArray): ByteArray {
++    return ByteArray(data.size) { (data[it].toInt() xor padBytes[Poly1305.KEY_LENGTH + it].toInt()).toByte() }
++  }
++
++  private fun macInput(offset: Long, ciphertext: ByteArray): ByteArray {
++    return ByteBuffer.allocate(Long.SIZE_BYTES + ciphertext.size)
++      .putLong(offset)
++      .put(ciphertext)
++      .array()
++  }
++
++  class Sealed(val ciphertext: ByteArray, val mac: ByteArray)
++}
+diff --git a/app/src/main/java/au/tplant/onetimepad/OneTimePadDatabase.kt b/app/src/main/java/au/tplant/onetimepad/OneTimePadDatabase.kt
+new file mode 100644
+index 0000000000..33380268b3
+--- /dev/null
++++ b/app/src/main/java/au/tplant/onetimepad/OneTimePadDatabase.kt
+@@ -0,0 +1,438 @@
++package au.tplant.onetimepad
++
++import android.app.Application
++import androidx.sqlite.db.SupportSQLiteDatabase
++import net.zetetic.database.sqlcipher.SQLiteDatabase
++import net.zetetic.database.sqlcipher.SQLiteOpenHelper
++import org.signal.core.database.delete
++import org.signal.core.database.exists
++import org.signal.core.database.insertInto
++import org.signal.core.database.select
++import org.signal.core.database.update
++import org.signal.core.database.withinTransaction
++import org.signal.core.models.ServiceId.ACI
++import org.signal.core.util.Hex
++import org.signal.core.util.logging.Log
++import org.signal.core.util.readToSingleLong
++import org.signal.core.util.readToSingleObject
++import org.signal.core.util.requireLong
++import org.signal.core.util.requireNonNullBlob
++import org.signal.storage.database.DatabaseSecret
++import org.signal.storage.database.DatabaseSecretProvider
++import org.signal.storage.database.SignalDatabaseOpenHelper
++import org.signal.storage.database.SqlCipherDatabaseHook
++import org.signal.storage.database.SqlCipherErrorHandler
++import org.signal.storage.database.SqlCipherLibraryLoader.load
++import java.io.IOException
++import java.io.InputStream
++import java.security.MessageDigest
++import kotlin.concurrent.Volatile
++
++/**
++ * Pads live in their own database so that they are never part of a backup or a device transfer, and so that their schema
++ * version is independent of the main database's.
++ */
++class OneTimePadDatabase(
++  application: Application,
++  databaseSecret: DatabaseSecret
++) : SQLiteOpenHelper(
++  application,
++  DATABASE_NAME,
++  databaseSecret.asHex(),
++  null,
++  DATABASE_VERSION,
++  0,
++  SqlCipherErrorHandler(application, DATABASE_NAME),
++  SqlCipherDatabaseHook(),
++  true
++),
++  SignalDatabaseOpenHelper {
++
++  companion object {
++    private val TAG = Log.tag(OneTimePadDatabase::class.java)
++
++    private const val DATABASE_VERSION = 1
++    private const val DATABASE_NAME = "one-time-pad.db"
++
++    const val CHUNK_SIZE = 4096
++    const val MIN_PAD_SIZE = 4 * 1024L
++    const val MAX_PAD_SIZE = 256 * 1024 * 1024L
++
++    private const val PAD_TABLE = "pad"
++    private const val ID = "_id"
++    private const val ACI = "aci"
++    private const val SIZE = "size"
++    private const val SEND_START = "send_start"
++    private const val SEND_END = "send_end"
++    private const val SEND_OFFSET = "send_offset"
++    private const val RECEIVE_START = "receive_start"
++    private const val RECEIVE_END = "receive_end"
++    private const val FINGERPRINT = "fingerprint"
++
++    private const val CHUNK_TABLE = "chunk"
++    private const val PAD_ID = "pad_id"
++    private const val CHUNK_INDEX = "chunk_index"
++    private const val DATA = "data"
++
++    private const val USED_TABLE = "used"
++    private const val START = "start"
++    private const val END = "end"
++
++    private const val IMPORTED_TABLE = "imported"
++    private const val PAD_HASH = "pad_hash"
++
++    private val CREATE_TABLES = arrayOf(
++      """
++      CREATE TABLE $PAD_TABLE (
++        $ID INTEGER PRIMARY KEY AUTOINCREMENT,
++        $ACI TEXT NOT NULL UNIQUE,
++        $SIZE INTEGER NOT NULL,
++        $SEND_START INTEGER NOT NULL,
++        $SEND_END INTEGER NOT NULL,
++        $SEND_OFFSET INTEGER NOT NULL,
++        $RECEIVE_START INTEGER NOT NULL,
++        $RECEIVE_END INTEGER NOT NULL,
++        $FINGERPRINT BLOB NOT NULL
++      )
++      """,
++      """
++      CREATE TABLE $CHUNK_TABLE (
++        $PAD_ID INTEGER NOT NULL REFERENCES $PAD_TABLE ($ID) ON DELETE CASCADE,
++        $CHUNK_INDEX INTEGER NOT NULL,
++        $DATA BLOB NOT NULL,
++        PRIMARY KEY ($PAD_ID, $CHUNK_INDEX)
++      )
++      """,
++      """
++      CREATE TABLE $USED_TABLE (
++        $PAD_ID INTEGER NOT NULL REFERENCES $PAD_TABLE ($ID) ON DELETE CASCADE,
++        $START INTEGER NOT NULL,
++        $END INTEGER NOT NULL
++      )
++      """,
++      "CREATE INDEX used_pad_index ON $USED_TABLE ($PAD_ID)",
++      """
++      CREATE TABLE $IMPORTED_TABLE (
++        $PAD_HASH TEXT PRIMARY KEY
++      )
++      """
++    )
++
++    @Volatile
++    private var instance: OneTimePadDatabase? = null
++
++    @JvmStatic
++    fun getInstance(context: Application): OneTimePadDatabase {
++      if (instance == null) {
++        synchronized(OneTimePadDatabase::class.java) {
++          if (instance == null) {
++            load()
++            instance = OneTimePadDatabase(context, DatabaseSecretProvider.getOrCreateDatabaseSecret(context))
++          }
++        }
++      }
++      return instance!!
++    }
++
++    fun fingerprintDigest(local: ACI, remote: ACI): MessageDigest {
++      val (first, second) = orderedAcis(local, remote)
++      return MessageDigest.getInstance("SHA-256").apply {
++        update(first.toByteArray())
++        update(second.toByteArray())
++      }
++    }
++
++    fun localSendsFirstHalf(local: ACI, remote: ACI): Boolean {
++      return orderedAcis(local, remote).first == local
++    }
++
++    private fun orderedAcis(a: ACI, b: ACI): Pair<ACI, ACI> {
++      return if (a.rawUuid <= b.rawUuid) a to b else b to a
++    }
++  }
++
++  private val database: SupportSQLiteDatabase
++    get() = writableDatabase
++
++  override fun onCreate(db: SQLiteDatabase) {
++    Log.i(TAG, "onCreate()")
++    CREATE_TABLES.forEach { db.execSQL(it) }
++  }
++
++  override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
++    Log.i(TAG, "onUpgrade($oldVersion, $newVersion)")
++  }
++
++  override fun onOpen(db: SQLiteDatabase) {
++    db.setForeignKeyConstraintsEnabled(true)
++  }
++
++  /**
++   * Stores the pad read from [input] for the conversation with [remote]. The account with the lower ACI sends with the first
++   * half of the pad and the other account with the second half, so both phones can import the same file.
++   */
++  @Throws(ImportException::class, IOException::class)
++  fun importPad(local: ACI, remote: ACI, input: InputStream): Pad {
++    val padHash = MessageDigest.getInstance("SHA-256")
++    val fingerprint = fingerprintDigest(local, remote)
++
++    return database.withinTransaction { db ->
++      if (db.exists(PAD_TABLE).where("$ACI = ?", remote.toString()).run()) {
++        throw ImportException(ImportException.Reason.ALREADY_HAS_PAD)
++      }
++
++      val padId = db.insertInto(PAD_TABLE)
++        .values(
++          ACI to remote.toString(),
++          SIZE to 0,
++          SEND_START to 0,
++          SEND_END to 0,
++          SEND_OFFSET to 0,
++          RECEIVE_START to 0,
++          RECEIVE_END to 0,
++          FINGERPRINT to ByteArray(0)
++        )
++        .run(SQLiteDatabase.CONFLICT_ABORT)
++
++      var size = 0L
++      var chunkIndex = 0L
++      val buffer = ByteArray(CHUNK_SIZE)
++
++      while (true) {
++        val read = readChunk(input, buffer)
++        if (read == 0) {
++          break
++        }
++
++        size += read
++        if (size > MAX_PAD_SIZE) {
++          throw ImportException(ImportException.Reason.TOO_LARGE)
++        }
++
++        padHash.update(buffer, 0, read)
++        fingerprint.update(buffer, 0, read)
++
++        db.insertInto(CHUNK_TABLE)
++          .values(
++            PAD_ID to padId,
++            CHUNK_INDEX to chunkIndex,
++            DATA to buffer.copyOf(read)
++          )
++          .run(SQLiteDatabase.CONFLICT_ABORT)
++
++        chunkIndex++
++      }
++
++      buffer.fill(0)
++
++      if (size < MIN_PAD_SIZE) {
++        throw ImportException(ImportException.Reason.TOO_SMALL)
++      }
++
++      val hash = Hex.toStringCondensed(padHash.digest())
++      if (db.exists(IMPORTED_TABLE).where("$PAD_HASH = ?", hash).run()) {
++        throw ImportException(ImportException.Reason.ALREADY_IMPORTED)
++      }
++
++      db.insertInto(IMPORTED_TABLE)
++        .values(PAD_HASH to hash)
++        .run(SQLiteDatabase.CONFLICT_ABORT)
++
++      val half = size / 2
++      val firstHalf = 0L until half
++      val secondHalf = half until half * 2
++      val (send, receive) = if (localSendsFirstHalf(local, remote)) firstHalf to secondHalf else secondHalf to firstHalf
++
++      db.update(PAD_TABLE)
++        .values(
++          SIZE to size,
++          SEND_START to send.first,
++          SEND_END to send.last + 1,
++          SEND_OFFSET to send.first,
++          RECEIVE_START to receive.first,
++          RECEIVE_END to receive.last + 1,
++          FINGERPRINT to fingerprint.digest()
++        )
++        .where("$ID = ?", padId)
++        .run()
++
++      Log.i(TAG, "Imported a pad of $size bytes.")
++
++      getPad(db, remote)!!
++    }
++  }
++
++  fun getPad(remote: ACI): Pad? {
++    return getPad(database, remote)
++  }
++
++  fun deletePad(remote: ACI) {
++    val deleted = database
++      .delete(PAD_TABLE)
++      .where("$ACI = ?", remote.toString())
++      .run()
++
++    Log.i(TAG, "Deleted pads: $deleted")
++  }
++
++  /**
++   * Takes the next [length] bytes from our sending half and wipes them, or returns null if the half has fewer left.
++   */
++  fun takeSendBytes(remote: ACI, length: Int): PadBytes? {
++    return database.withinTransaction { db ->
++      val pad = getPad(db, remote) ?: return@withinTransaction null
++
++      if (pad.sendRemaining < length) {
++        Log.w(TAG, "Not enough pad left to send. Remaining: ${pad.sendRemaining}, needed: $length")
++        return@withinTransaction null
++      }
++
++      val offset = pad.sendOffset
++      val bytes = readAndWipe(db, pad.id, offset, length)
++
++      db.update(PAD_TABLE)
++        .values(SEND_OFFSET to offset + length)
++        .where("$ID = ?", pad.id)
++        .run()
++
++      PadBytes(offset, bytes)
++    }
++  }
++
++  /**
++   * Takes [length] bytes at [offset] from the other side's half and wipes them, or returns null if they are outside that
++   * half or were already used.
++   */
++  fun takeReceiveBytes(remote: ACI, offset: Long, length: Int): ByteArray? {
++    return database.withinTransaction { db ->
++      val pad = getPad(db, remote) ?: return@withinTransaction null
++      val end = offset + length
++
++      if (offset < pad.receiveStart || end > pad.receiveEnd || end < offset) {
++        Log.w(TAG, "Received offset is outside the sender's half.")
++        return@withinTransaction null
++      }
++
++      val overlaps = db.exists(USED_TABLE)
++        .where("$PAD_ID = ? AND $START < ? AND $END > ?", pad.id, end, offset)
++        .run()
++
++      if (overlaps) {
++        Log.w(TAG, "Received offset was already used.")
++        return@withinTransaction null
++      }
++
++      db.insertInto(USED_TABLE)
++        .values(
++          PAD_ID to pad.id,
++          START to offset,
++          END to end
++        )
++        .run(SQLiteDatabase.CONFLICT_ABORT)
++
++      readAndWipe(db, pad.id, offset, length)
++    }
++  }
++
++  private fun getPad(db: SupportSQLiteDatabase, remote: ACI): Pad? {
++    val pad = db.select()
++      .from(PAD_TABLE)
++      .where("$ACI = ?", remote.toString())
++      .run()
++      .readToSingleObject { cursor ->
++        Pad(
++          id = cursor.requireLong(ID),
++          size = cursor.requireLong(SIZE),
++          sendStart = cursor.requireLong(SEND_START),
++          sendEnd = cursor.requireLong(SEND_END),
++          sendOffset = cursor.requireLong(SEND_OFFSET),
++          receiveStart = cursor.requireLong(RECEIVE_START),
++          receiveEnd = cursor.requireLong(RECEIVE_END),
++          receiveUsed = 0,
++          fingerprint = cursor.requireNonNullBlob(FINGERPRINT)
++        )
++      } ?: return null
++
++    val receiveUsed = db.select("SUM($END - $START)")
++      .from(USED_TABLE)
++      .where("$PAD_ID = ?", pad.id)
++      .run()
++      .readToSingleLong()
++
++    return pad.copy(receiveUsed = receiveUsed)
++  }
++
++  private fun readChunk(input: InputStream, buffer: ByteArray): Int {
++    var total = 0
++    while (total < buffer.size) {
++      val read = input.read(buffer, total, buffer.size - total)
++      if (read == -1) {
++        break
++      }
++      total += read
++    }
++    return total
++  }
++
++  private fun readAndWipe(db: SupportSQLiteDatabase, padId: Long, offset: Long, length: Int): ByteArray {
++    val out = ByteArray(length)
++    var position = offset
++    var written = 0
++
++    while (written < length) {
++      val chunkIndex = position / CHUNK_SIZE
++      val chunkOffset = (position % CHUNK_SIZE).toInt()
++
++      val chunk = db.select(DATA)
++        .from(CHUNK_TABLE)
++        .where("$PAD_ID = ? AND $CHUNK_INDEX = ?", padId, chunkIndex)
++        .run()
++        .readToSingleObject { it.requireNonNullBlob(DATA) }!!
++
++      val count = minOf(length - written, chunk.size - chunkOffset)
++      System.arraycopy(chunk, chunkOffset, out, written, count)
++      chunk.fill(0, chunkOffset, chunkOffset + count)
++
++      db.update(CHUNK_TABLE)
++        .values(DATA to chunk)
++        .where("$PAD_ID = ? AND $CHUNK_INDEX = ?", padId, chunkIndex)
++        .run()
++
++      written += count
++      position += count
++    }
++
++    return out
++  }
++
++  override val sqlCipherDatabase: SQLiteDatabase
++    get() = writableDatabase
++
++  data class Pad(
++    val id: Long,
++    val size: Long,
++    val sendStart: Long,
++    val sendEnd: Long,
++    val sendOffset: Long,
++    val receiveStart: Long,
++    val receiveEnd: Long,
++    val receiveUsed: Long,
++    val fingerprint: ByteArray
++  ) {
++    val sendSize: Long get() = sendEnd - sendStart
++    val sendRemaining: Long get() = sendEnd - sendOffset
++    val receiveSize: Long get() = receiveEnd - receiveStart
++    val receiveRemaining: Long get() = receiveSize - receiveUsed
++  }
++
++  class PadBytes(val offset: Long, val bytes: ByteArray)
++
++  class ImportException(val reason: Reason) : Exception(reason.name) {
++    enum class Reason {
++      ALREADY_HAS_PAD,
++      ALREADY_IMPORTED,
++      TOO_SMALL,
++      TOO_LARGE
++    }
++  }
++}
+diff --git a/app/src/main/java/au/tplant/onetimepad/OneTimePadScreen.kt b/app/src/main/java/au/tplant/onetimepad/OneTimePadScreen.kt
+new file mode 100644
+index 0000000000..8a9c09c502
+--- /dev/null
++++ b/app/src/main/java/au/tplant/onetimepad/OneTimePadScreen.kt
+@@ -0,0 +1,153 @@
++package au.tplant.onetimepad
++
++import android.text.format.Formatter
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.painterResource
++import androidx.compose.ui.res.stringResource
++import org.signal.core.ui.compose.Dialogs
++import org.signal.core.ui.compose.Dividers
++import org.signal.core.ui.compose.Rows
++import org.signal.core.ui.compose.Scaffolds
++import org.signal.core.ui.compose.SignalIcons
++import org.signal.core.ui.compose.Texts
++import org.thoughtcrime.securesms.R
++import java.nio.ByteBuffer
++import java.util.Locale
++import org.signal.core.ui.R as CoreUiR
++
++@Composable
++fun OneTimePadScreen(
++  state: OneTimePadState,
++  onNavigationClick: () -> Unit,
++  onImportClick: () -> Unit,
++  onRemoveConfirmed: () -> Unit,
++  onImportErrorDismissed: () -> Unit,
++  modifier: Modifier = Modifier
++) {
++  val context = LocalContext.current
++  val name = state.recipient?.getDisplayName(context) ?: ""
++  var showRemoveDialog by remember { mutableStateOf(false) }
++
++  Scaffolds.Settings(
++    title = stringResource(R.string.OneTimePad__one_time_pad),
++    onNavigationClick = onNavigationClick,
++    navigationIcon = SignalIcons.ArrowStart.imageVector,
++    modifier = modifier
++  ) { paddingValues ->
++    LazyColumn(modifier = Modifier.padding(paddingValues)) {
++      val pad = state.pad
++
++      if (!state.loaded) {
++        return@LazyColumn
++      }
++
++      if (pad == null) {
++        item {
++          Rows.TextRow(
++            text = stringResource(R.string.OneTimePad__no_pad, name)
++          )
++        }
++
++        item {
++          Rows.TextRow(
++            text = stringResource(R.string.OneTimePad__import_pad_file),
++            icon = painterResource(CoreUiR.drawable.symbol_file_24),
++            enabled = !state.busy,
++            onClick = onImportClick
++          )
++        }
++      } else {
++        item {
++          Texts.SectionHeader(text = stringResource(R.string.OneTimePad__fingerprint))
++        }
++
++        item {
++          Rows.TextRow(
++            text = formatFingerprint(pad.fingerprint),
++            label = stringResource(R.string.OneTimePad__compare_this_with, name)
++          )
++        }
++
++        item {
++          Rows.TextRow(
++            text = stringResource(R.string.OneTimePad__sending),
++            label = stringResource(
++              R.string.OneTimePad__s_of_s_left,
++              Formatter.formatShortFileSize(context, pad.sendRemaining),
++              Formatter.formatShortFileSize(context, pad.sendSize)
++            )
++          )
++        }
++
++        item {
++          Rows.TextRow(
++            text = stringResource(R.string.OneTimePad__receiving),
++            label = stringResource(
++              R.string.OneTimePad__s_of_s_left,
++              Formatter.formatShortFileSize(context, pad.receiveRemaining),
++              Formatter.formatShortFileSize(context, pad.receiveSize)
++            )
++          )
++        }
++
++        item {
++          Dividers.Default()
++        }
++
++        item {
++          Rows.TextRow(
++            text = stringResource(R.string.OneTimePad__remove_pad),
++            icon = painterResource(CoreUiR.drawable.symbol_trash_24),
++            foregroundTint = MaterialTheme.colorScheme.error,
++            onClick = { showRemoveDialog = true }
++          )
++        }
++      }
++    }
++  }
++
++  if (showRemoveDialog) {
++    Dialogs.SimpleAlertDialog(
++      title = stringResource(R.string.OneTimePad__remove_pad_question),
++      body = stringResource(R.string.OneTimePad__remove_pad_body, name),
++      confirm = stringResource(R.string.OneTimePad__remove),
++      dismiss = stringResource(android.R.string.cancel),
++      confirmColor = MaterialTheme.colorScheme.error,
++      onConfirm = onRemoveConfirmed,
++      onDismiss = { showRemoveDialog = false }
++    )
++  }
++
++  if (state.importError != null) {
++    Dialogs.SimpleMessageDialog(
++      message = stringResource(
++        when (state.importError) {
++          OneTimePadState.ImportError.ALREADY_HAS_PAD -> R.string.OneTimePad__already_has_pad
++          OneTimePadState.ImportError.ALREADY_IMPORTED -> R.string.OneTimePad__already_imported
++          OneTimePadState.ImportError.TOO_SMALL -> R.string.OneTimePad__too_small
++          OneTimePadState.ImportError.TOO_LARGE -> R.string.OneTimePad__too_large
++          OneTimePadState.ImportError.UNREADABLE -> R.string.OneTimePad__unreadable
++        }
++      ),
++      dismiss = stringResource(android.R.string.ok),
++      onDismiss = onImportErrorDismissed
++    )
++  }
++}
++
++private fun formatFingerprint(fingerprint: ByteArray): String {
++  return (0 until 6).joinToString(" ") { group ->
++    val chunk = ByteArray(8)
++    System.arraycopy(fingerprint, group * 5, chunk, 3, 5)
++    String.format(Locale.ROOT, "%05d", ByteBuffer.wrap(chunk).long % 100000)
++  }
++}
+diff --git a/app/src/main/java/au/tplant/onetimepad/OneTimePadState.kt b/app/src/main/java/au/tplant/onetimepad/OneTimePadState.kt
+new file mode 100644
+index 0000000000..8249d836f5
+--- /dev/null
++++ b/app/src/main/java/au/tplant/onetimepad/OneTimePadState.kt
+@@ -0,0 +1,30 @@
++package au.tplant.onetimepad
++
++import org.thoughtcrime.securesms.recipients.Recipient
++
++data class OneTimePadState(
++  val recipient: Recipient? = null,
++  val pad: OneTimePadDatabase.Pad? = null,
++  val loaded: Boolean = false,
++  val busy: Boolean = false,
++  val importError: ImportError? = null
++) {
++  enum class ImportError {
++    ALREADY_HAS_PAD,
++    ALREADY_IMPORTED,
++    TOO_SMALL,
++    TOO_LARGE,
++    UNREADABLE;
++
++    companion object {
++      fun from(reason: OneTimePadDatabase.ImportException.Reason): ImportError {
++        return when (reason) {
++          OneTimePadDatabase.ImportException.Reason.ALREADY_HAS_PAD -> ALREADY_HAS_PAD
++          OneTimePadDatabase.ImportException.Reason.ALREADY_IMPORTED -> ALREADY_IMPORTED
++          OneTimePadDatabase.ImportException.Reason.TOO_SMALL -> TOO_SMALL
++          OneTimePadDatabase.ImportException.Reason.TOO_LARGE -> TOO_LARGE
++        }
++      }
++    }
++  }
++}
+diff --git a/app/src/main/java/au/tplant/onetimepad/OneTimePadViewModel.kt b/app/src/main/java/au/tplant/onetimepad/OneTimePadViewModel.kt
+new file mode 100644
+index 0000000000..4d95a3952e
+--- /dev/null
++++ b/app/src/main/java/au/tplant/onetimepad/OneTimePadViewModel.kt
+@@ -0,0 +1,78 @@
++package au.tplant.onetimepad
++
++import android.app.Application
++import android.net.Uri
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.viewModelScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.flow.update
++import kotlinx.coroutines.launch
++import org.signal.core.models.recipients.RecipientId
++import org.signal.core.util.logging.Log
++import org.thoughtcrime.securesms.keyvalue.SignalStore
++import org.thoughtcrime.securesms.recipients.Recipient
++import java.io.IOException
++
++class OneTimePadViewModel(
++  private val application: Application,
++  private val recipientId: RecipientId
++) : ViewModel() {
++
++  companion object {
++    private val TAG = Log.tag(OneTimePadViewModel::class.java)
++  }
++
++  private val database = OneTimePadDatabase.getInstance(application)
++
++  private val _state = MutableStateFlow(OneTimePadState())
++  val state: StateFlow<OneTimePadState> = _state.asStateFlow()
++
++  init {
++    refresh()
++  }
++
++  fun importPad(uri: Uri) {
++    _state.update { it.copy(busy = true) }
++
++    viewModelScope.launch(Dispatchers.IO) {
++      val recipient = Recipient.resolved(recipientId)
++      val error = try {
++        application.contentResolver.openInputStream(uri)!!.use { input ->
++          database.importPad(SignalStore.account.requireAci(), recipient.requireAci(), input)
++        }
++        null
++      } catch (e: OneTimePadDatabase.ImportException) {
++        Log.w(TAG, "Failed to import pad: ${e.reason}")
++        OneTimePadState.ImportError.from(e.reason)
++      } catch (e: IOException) {
++        Log.w(TAG, "Failed to read pad file.", e)
++        OneTimePadState.ImportError.UNREADABLE
++      }
++
++      _state.update { it.copy(busy = false, importError = error) }
++      refresh()
++    }
++  }
++
++  fun removePad() {
++    viewModelScope.launch(Dispatchers.IO) {
++      database.deletePad(Recipient.resolved(recipientId).requireAci())
++      refresh()
++    }
++  }
++
++  fun dismissImportError() {
++    _state.update { it.copy(importError = null) }
++  }
++
++  private fun refresh() {
++    viewModelScope.launch(Dispatchers.IO) {
++      val recipient = Recipient.resolved(recipientId)
++      val pad = recipient.aci.orElse(null)?.let { database.getPad(it) }
++      _state.update { it.copy(recipient = recipient, pad = pad, loaded = true) }
++    }
++  }
++}
+diff --git a/app/src/main/java/au/tplant/onetimepad/OneTimePads.kt b/app/src/main/java/au/tplant/onetimepad/OneTimePads.kt
+new file mode 100644
+index 0000000000..6facc18fc6
+--- /dev/null
++++ b/app/src/main/java/au/tplant/onetimepad/OneTimePads.kt
+@@ -0,0 +1,127 @@
++package au.tplant.onetimepad
++
++import okio.ByteString.Companion.toByteString
++import org.signal.core.util.logging.Log
++import org.signal.core.util.orNull
++import org.thoughtcrime.securesms.dependencies.AppDependencies
++import org.thoughtcrime.securesms.recipients.Recipient
++import org.whispersystems.signalservice.internal.push.Content
++import org.whispersystems.signalservice.internal.push.DataMessage
++import java.io.IOException
++
++/**
++ * Wraps 1:1 data messages in a one-time pad layer inside the normal Signal encryption. The serialized [DataMessage] is
++ * encrypted with [OneTimePadCipher], and the outer message only carries what clients without the pad need.
++ */
++object OneTimePads {
++
++  private val TAG = Log.tag(OneTimePads::class.java)
++
++  const val PLACEHOLDER_BODY = "One-time pad message"
++
++  private val database: OneTimePadDatabase
++    get() = OneTimePadDatabase.getInstance(AppDependencies.application)
++
++  @JvmStatic
++  fun hasPad(recipient: Recipient): Boolean {
++    val aci = recipient.aci.orNull() ?: return false
++    return !recipient.isSelf && database.getPad(aci) != null
++  }
++
++  /**
++   * Returns [message] wrapped in the pad layer if there is a pad for [recipient], or [message] itself if there is not.
++   */
++  @Throws(OneTimePadException::class)
++  fun seal(recipient: Recipient, message: DataMessage): DataMessage {
++    if (!hasPad(recipient)) {
++      return message
++    }
++
++    val plaintext = message.encode()
++    val padBytes = database.takeSendBytes(recipient.requireAci(), OneTimePadCipher.padLength(plaintext.size))
++      ?: throw OneTimePadException("Not enough pad left to send ${plaintext.size} bytes")
++
++    val sealed = OneTimePadCipher.encrypt(padBytes.offset, padBytes.bytes, plaintext)
++    padBytes.bytes.fill(0)
++    plaintext.fill(0)
++
++    Log.i(TAG, "[${message.timestamp}] Sealed ${sealed.ciphertext.size} bytes at offset ${padBytes.offset}.")
++
++    return DataMessage(
++      body = PLACEHOLDER_BODY,
++      timestamp = message.timestamp,
++      expireTimer = message.expireTimer,
++      expireTimerVersion = message.expireTimerVersion,
++      profileKey = message.profileKey,
++      oneTimePad = DataMessage.OneTimePad(
++        offset = padBytes.offset,
++        ciphertext = sealed.ciphertext.toByteString(),
++        mac = sealed.mac.toByteString()
++      )
++    )
++  }
++
++  /**
++   * Replaces a data message or edit in [content] that carries the pad layer with the message inside it. Content without
++   * the pad layer is returned as is.
++   */
++  @Throws(OneTimePadException::class)
++  fun open(sender: Recipient, content: Content): Content {
++    val dataMessage = content.dataMessage
++    val editMessage = content.editMessage
++
++    return when {
++      dataMessage?.oneTimePad != null -> {
++        content.newBuilder()
++          .dataMessage(open(sender, dataMessage))
++          .build()
++      }
++      editMessage?.dataMessage?.oneTimePad != null -> {
++        content.newBuilder()
++          .editMessage(editMessage.newBuilder().dataMessage(open(sender, editMessage.dataMessage!!)).build())
++          .build()
++      }
++      else -> content
++    }
++  }
++
++  private fun open(sender: Recipient, message: DataMessage): DataMessage {
++    val pad = message.oneTimePad!!
++    val offset = pad.offset ?: throw OneTimePadException("Missing offset")
++    val ciphertext = pad.ciphertext?.toByteArray() ?: throw OneTimePadException("Missing ciphertext")
++    val mac = pad.mac?.toByteArray() ?: throw OneTimePadException("Missing MAC")
++    val aci = sender.aci.orNull() ?: throw OneTimePadException("Sender has no ACI")
++
++    if (message.groupV2 != null) {
++      throw OneTimePadException("Pad layer in a group message")
++    }
++
++    val padBytes = database.takeReceiveBytes(aci, offset, OneTimePadCipher.padLength(ciphertext.size))
++      ?: throw OneTimePadException("No usable pad bytes at offset $offset")
++
++    val plaintext = OneTimePadCipher.decrypt(offset, padBytes, ciphertext, mac)
++    padBytes.fill(0)
++
++    if (plaintext == null) {
++      throw OneTimePadException("Bad MAC at offset $offset")
++    }
++
++    val inner = try {
++      DataMessage.ADAPTER.decode(plaintext)
++    } catch (e: IOException) {
++      throw OneTimePadException("Undecodable message at offset $offset", e)
++    } finally {
++      plaintext.fill(0)
++    }
++
++    if (inner.timestamp != message.timestamp || inner.oneTimePad != null || inner.groupV2 != null) {
++      throw OneTimePadException("Inner message does not match the outer message")
++    }
++
++    Log.i(TAG, "[${message.timestamp}] Opened ${ciphertext.size} bytes at offset $offset.")
++
++    return inner
++  }
++
++  class OneTimePadException(message: String, cause: Throwable? = null) : Exception(message, cause)
++}
+diff --git a/app/src/main/java/au/tplant/onetimepad/Poly1305.kt b/app/src/main/java/au/tplant/onetimepad/Poly1305.kt
+new file mode 100644
+index 0000000000..4c55a51aeb
+--- /dev/null
++++ b/app/src/main/java/au/tplant/onetimepad/Poly1305.kt
+@@ -0,0 +1,47 @@
++package au.tplant.onetimepad
++
++import java.math.BigInteger
++
++/**
++ * Poly1305 as defined in RFC 8439, keyed directly with 32 one-time key bytes.
++ */
++object Poly1305 {
++
++  const val KEY_LENGTH = 32
++  const val TAG_LENGTH = 16
++
++  private val P: BigInteger = BigInteger.ONE.shiftLeft(130).subtract(BigInteger.valueOf(5))
++  private val CLAMP: BigInteger = BigInteger("0ffffffc0ffffffc0ffffffc0fffffff", 16)
++  private val MASK_128: BigInteger = BigInteger.ONE.shiftLeft(128).subtract(BigInteger.ONE)
++
++  fun mac(key: ByteArray, message: ByteArray): ByteArray {
++    require(key.size == KEY_LENGTH) { "Key must be $KEY_LENGTH bytes" }
++
++    val r = littleEndian(key, 0, 16).and(CLAMP)
++    val s = littleEndian(key, 16, 16)
++
++    var accumulator = BigInteger.ZERO
++    var offset = 0
++    while (offset < message.size) {
++      val length = minOf(16, message.size - offset)
++      val block = littleEndian(message, offset, length).setBit(length * 8)
++      accumulator = accumulator.add(block).multiply(r).mod(P)
++      offset += length
++    }
++
++    return toLittleEndian(accumulator.add(s).and(MASK_128))
++  }
++
++  private fun littleEndian(bytes: ByteArray, offset: Int, length: Int): BigInteger {
++    val bigEndian = ByteArray(length) { bytes[offset + length - 1 - it] }
++    return BigInteger(1, bigEndian)
++  }
++
++  private fun toLittleEndian(value: BigInteger): ByteArray {
++    val bigEndian = value.toByteArray()
++    return ByteArray(TAG_LENGTH) { i ->
++      val j = bigEndian.size - 1 - i
++      if (j >= 0) bigEndian[j] else 0
++    }
++  }
++}
+diff --git a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/ConversationSettingsAction.kt b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/ConversationSettingsAction.kt
+index cae7bf08ed..f765f23c85 100644
+--- a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/ConversationSettingsAction.kt
++++ b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/ConversationSettingsAction.kt
+@@ -86,6 +86,9 @@ sealed interface ConversationSettingsAction {
+   /** Open the chat color and wallpaper screen. */
+   data class OpenChatWallpaper(val recipientId: RecipientId) : ConversationSettingsAction
+ 
++  /** Open the one-time pad screen. */
++  data class OpenOneTimePad(val recipientId: RecipientId) : ConversationSettingsAction
++
+   /** Open the sounds and notifications screen. */
+   data class NavigateToSoundsAndNotifications(val recipientId: RecipientId) : ConversationSettingsAction
+ 
+diff --git a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/ConversationSettingsFragment.kt b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/ConversationSettingsFragment.kt
+index 499ab08af5..e04eee1cf7 100644
+--- a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/ConversationSettingsFragment.kt
++++ b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/ConversationSettingsFragment.kt
+@@ -23,6 +23,7 @@ import androidx.fragment.app.viewModels
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.navigation.Navigation
+ import androidx.navigation.fragment.navArgs
++import au.tplant.onetimepad.OneTimePadActivity
+ import com.google.android.material.snackbar.Snackbar
+ import org.signal.core.models.recipients.RecipientId
+ import org.signal.core.ui.compose.CollectActions
+@@ -397,6 +398,9 @@ class ConversationSettingsFragment : ComposeFragment() {
+       is ConversationSettingsAction.OpenChatWallpaper -> {
+         startActivity(ChatWallpaperActivity.createIntent(requireContext(), action.recipientId))
+       }
++      is ConversationSettingsAction.OpenOneTimePad -> {
++        startActivity(OneTimePadActivity.createIntent(requireContext(), action.recipientId))
++      }
+       is ConversationSettingsAction.NavigateToSoundsAndNotifications -> {
+         val directions = ConversationSettingsFragmentDirections.actionConversationSettingsFragmentToSoundsAndNotificationsSettingsFragment(action.recipientId)
+         navController.safeNavigate(directions)
+diff --git a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsEvent.kt b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsEvent.kt
+index b236cece83..7050ddbec4 100644
+--- a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsEvent.kt
++++ b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsEvent.kt
+@@ -82,6 +82,9 @@ sealed interface IndividualSettingsEvent {
+   /** The user tapped the safety number row. */
+   data object ViewSafetyNumberClicked : IndividualSettingsEvent
+ 
++  /** The user tapped the one-time pad row. */
++  data object OneTimePadClicked : IndividualSettingsEvent
++
+   /** The user tapped the support center link, which only the release notes chat offers. */
+   data object SupportCenterClicked : IndividualSettingsEvent
+ 
+diff --git a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsScreen.kt b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsScreen.kt
+index c1743745ed..87c869ef82 100644
+--- a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsScreen.kt
++++ b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsScreen.kt
+@@ -194,6 +194,15 @@ fun IndividualSettingsScreen(
+       )
+     }
+ 
++    item {
++      Rows.TextRow(
++        text = stringResource(R.string.OneTimePad__one_time_pad),
++        icon = painterResource(CoreUiR.drawable.symbol_lock_24),
++        enabled = !state.isDeprecatedOrUnregistered,
++        onClick = { onEvent(IndividualSettingsEvent.OneTimePadClicked) }
++      )
++    }
++
+     sharedMediaSection(
+       state = state.mediaRail,
+       onEvent = { onEvent(IndividualSettingsEvent.MediaRailEvent(it)) }
+diff --git a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsViewModel.kt b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsViewModel.kt
+index 1a1ff62c86..f8ef73a9e5 100644
+--- a/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsViewModel.kt
++++ b/app/src/main/java/org/thoughtcrime/securesms/components/settings/conversation/individual/IndividualSettingsViewModel.kt
+@@ -174,6 +174,9 @@ class IndividualSettingsViewModel(
+       IndividualSettingsEvent.ChatColorAndWallpaperClicked -> {
+         _actions.send(ConversationSettingsAction.OpenChatWallpaper(recipientId))
+       }
++      IndividualSettingsEvent.OneTimePadClicked -> {
++        _actions.send(ConversationSettingsAction.OpenOneTimePad(recipientId))
++      }
+       IndividualSettingsEvent.SoundsAndNotificationsClicked -> {
+         _actions.send(ConversationSettingsAction.NavigateToSoundsAndNotifications(recipientId))
+       }
+diff --git a/app/src/main/java/org/thoughtcrime/securesms/jobs/IndividualSendJob.kt b/app/src/main/java/org/thoughtcrime/securesms/jobs/IndividualSendJob.kt
+index e3fdb1b366..c3a462c361 100644
+--- a/app/src/main/java/org/thoughtcrime/securesms/jobs/IndividualSendJob.kt
++++ b/app/src/main/java/org/thoughtcrime/securesms/jobs/IndividualSendJob.kt
+@@ -1,5 +1,6 @@
+ package org.thoughtcrime.securesms.jobs
+ 
++import au.tplant.onetimepad.OneTimePads
+ import okio.utf8Size
+ import org.signal.core.util.UuidUtil.parseOrThrow
+ import org.signal.core.util.logging.Log
+@@ -207,6 +208,10 @@ class IndividualSendJob private constructor(parameters: Parameters, private val
+         }
+       }
+ 
++      if (OneTimePads.hasPad(messageRecipient)) {
++        throw UndeliverableMessageException(messageRecipient.id.toString() + " has a one-time pad!")
++      }
++
+       val messageSender = AppDependencies.signalServiceMessageSender
+       val address = RecipientUtil.toSignalServiceAddress(context, messageRecipient)
+       val attachments = message.attachments.filter { !it.isSticker }
+diff --git a/app/src/main/java/org/thoughtcrime/securesms/jobs/IndividualSendJobV2.kt b/app/src/main/java/org/thoughtcrime/securesms/jobs/IndividualSendJobV2.kt
+index 748491a3af..2ed1760228 100644
+--- a/app/src/main/java/org/thoughtcrime/securesms/jobs/IndividualSendJobV2.kt
++++ b/app/src/main/java/org/thoughtcrime/securesms/jobs/IndividualSendJobV2.kt
+@@ -12,6 +12,7 @@ import arrow.core.getOrElse
+ import arrow.core.raise.Raise
+ import arrow.core.raise.either
+ import arrow.core.right
++import au.tplant.onetimepad.OneTimePads
+ import okio.utf8Size
+ import org.signal.core.util.logging.Log
+ import org.signal.core.util.orNull
+@@ -197,10 +198,17 @@ class IndividualSendJobV2 private constructor(parameters: Parameters, private va
+       return Result.failure()
+     }
+ 
++    val sealedDataMessage = try {
++      OneTimePads.seal(recipient, dataMessage)
++    } catch (e: OneTimePads.OneTimePadException) {
++      Log.w(TAG, "${logPrefix(message.sentTimeMillis)} Failed to apply the one-time pad! Reason: ${e.message}")
++      return Result.failure()
++    }
++
+     Log.i(TAG, "${logPrefix(message.sentTimeMillis)} Sending message. Recipient: ${message.threadRecipient.id}, Thread: $threadId, Attachments: ${buildAttachmentString(message.attachments)}, Editing: ${originalEditedMessage?.dateSent ?: "N/A"}")
+     SignalLocalMetrics.IndividualMessageSend.onDeliveryStarted(messageId, message.sentTimeMillis)
+ 
+-    return sendMessage(recipient, dataMessage, originalEditedMessage?.dateSent).fold(
++    return sendMessage(recipient, sealedDataMessage, originalEditedMessage?.dateSent).fold(
+       ifRight = { success ->
+         val content = success.envelopeContent.content.get()
+ 
+diff --git a/app/src/main/java/org/thoughtcrime/securesms/messages/MessageContentProcessor.kt b/app/src/main/java/org/thoughtcrime/securesms/messages/MessageContentProcessor.kt
+index 35823a9cc3..2d9682df6e 100644
+--- a/app/src/main/java/org/thoughtcrime/securesms/messages/MessageContentProcessor.kt
++++ b/app/src/main/java/org/thoughtcrime/securesms/messages/MessageContentProcessor.kt
+@@ -1,6 +1,7 @@
+ package org.thoughtcrime.securesms.messages
+ 
+ import android.content.Context
++import au.tplant.onetimepad.OneTimePads
+ import org.signal.core.models.ServiceId
+ import org.signal.core.models.recipients.RecipientId
+ import org.signal.core.util.Util
+@@ -377,8 +378,18 @@ open class MessageContentProcessor(private val context: Context) {
+   ) {
+     val senderRecipient = Recipient.externalPush(SignalServiceAddress(metadata.sourceServiceId, metadata.sourceE164))
+ 
++    val openedContent = try {
++      OneTimePads.open(senderRecipient, content)
++    } catch (e: OneTimePads.OneTimePadException) {
++      warn(envelope.clientTimestamp!!, "Failed to open one-time pad content.", e)
++      insertErrorMessage(context, senderRecipient, envelope.clientTimestamp!!, Optional.empty()) { messageId ->
++        SignalDatabase.messages.markAsInvalidMessage(messageId)
++      }
++      return
++    }
++
+     SignalTrace.beginSection("MessageContentProcessor#handleMessage")
+-    handleMessage(senderRecipient, envelope, content, metadata, serverDeliveredTimestamp, processingEarlyContent, localMetric, batchCache)
++    handleMessage(senderRecipient, envelope, openedContent, metadata, serverDeliveredTimestamp, processingEarlyContent, localMetric, batchCache)
+     SignalTrace.endSection()
+ 
+     val earlyCacheEntries: List<EarlyMessageCacheEntry>? = AppDependencies
+diff --git a/app/src/main/res/values/strings_onetimepad.xml b/app/src/main/res/values/strings_onetimepad.xml
+new file mode 100644
+index 0000000000..85ed398cbd
+--- /dev/null
++++ b/app/src/main/res/values/strings_onetimepad.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="OneTimePad__one_time_pad">One-time pad</string>
++    <string name="OneTimePad__no_pad">Import the same pad file on both phones to send messages to %1$s with a one-time pad layer. Make the pad from a hardware random number generator and copy it by cable or removable storage, never over a network.</string>
++    <string name="OneTimePad__import_pad_file">Import pad file</string>
++    <string name="OneTimePad__fingerprint">Pad fingerprint</string>
++    <string name="OneTimePad__compare_this_with">Compare this with the fingerprint on %1$s\'s phone before you send anything.</string>
++    <string name="OneTimePad__sending">Sending</string>
++    <string name="OneTimePad__receiving">Receiving</string>
++    <string name="OneTimePad__s_of_s_left">%1$s of %2$s left</string>
++    <string name="OneTimePad__remove_pad">Remove pad</string>
++    <string name="OneTimePad__remove_pad_question">Remove pad?</string>
++    <string name="OneTimePad__remove_pad_body">Messages to %1$s will no longer get a one-time pad layer, and pad messages from them will fail to open. This pad can\'t be imported again.</string>
++    <string name="OneTimePad__remove">Remove</string>
++    <string name="OneTimePad__already_has_pad">This chat already has a pad. Remove it first.</string>
++    <string name="OneTimePad__already_imported">This pad was imported before. A pad must never be used twice.</string>
++    <string name="OneTimePad__too_small">This pad is too small. Use at least 4 KB.</string>
++    <string name="OneTimePad__too_large">This pad is too large. Use at most 256 MB.</string>
++    <string name="OneTimePad__unreadable">Couldn\'t read the pad file.</string>
++</resources>
+diff --git a/app/src/test/java/au/tplant/onetimepad/OneTimePadCipherTest.kt b/app/src/test/java/au/tplant/onetimepad/OneTimePadCipherTest.kt
+new file mode 100644
+index 0000000000..36e942de3b
+--- /dev/null
++++ b/app/src/test/java/au/tplant/onetimepad/OneTimePadCipherTest.kt
+@@ -0,0 +1,44 @@
++package au.tplant.onetimepad
++
++import org.junit.Assert.assertArrayEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Test
++import kotlin.random.Random
++
++class OneTimePadCipherTest {
++
++  private val plaintext = "Meet at the usual place".toByteArray()
++  private val padBytes = Random(42).nextBytes(OneTimePadCipher.padLength(plaintext.size))
++
++  @Test
++  fun `round trip`() {
++    val sealed = OneTimePadCipher.encrypt(1234, padBytes, plaintext)
++
++    assertFalse(sealed.ciphertext.contentEquals(plaintext))
++    assertArrayEquals(plaintext, OneTimePadCipher.decrypt(1234, padBytes, sealed.ciphertext, sealed.mac))
++  }
++
++  @Test
++  fun `flipped ciphertext bit is rejected`() {
++    val sealed = OneTimePadCipher.encrypt(1234, padBytes, plaintext)
++    val tampered = sealed.ciphertext.copyOf().also { it[3] = (it[3].toInt() xor 1).toByte() }
++
++    assertNull(OneTimePadCipher.decrypt(1234, padBytes, tampered, sealed.mac))
++  }
++
++  @Test
++  fun `different offset is rejected`() {
++    val sealed = OneTimePadCipher.encrypt(1234, padBytes, plaintext)
++
++    assertNull(OneTimePadCipher.decrypt(1235, padBytes, sealed.ciphertext, sealed.mac))
++  }
++
++  @Test
++  fun `flipped mac bit is rejected`() {
++    val sealed = OneTimePadCipher.encrypt(1234, padBytes, plaintext)
++    val tampered = sealed.mac.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
++
++    assertNull(OneTimePadCipher.decrypt(1234, padBytes, sealed.ciphertext, tampered))
++  }
++}
+diff --git a/app/src/test/java/au/tplant/onetimepad/Poly1305Test.kt b/app/src/test/java/au/tplant/onetimepad/Poly1305Test.kt
+new file mode 100644
+index 0000000000..ec22ee3fed
+--- /dev/null
++++ b/app/src/test/java/au/tplant/onetimepad/Poly1305Test.kt
+@@ -0,0 +1,59 @@
++package au.tplant.onetimepad
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++import org.signal.core.util.Hex
++
++class Poly1305Test {
++
++  @Test
++  fun `rfc 8439 section 2_5_2`() {
++    val key = Hex.fromStringCondensed("85d6be7857556d337f4452fe42d506a80103808afb0db2fd4abff6af4149f51b")
++    val message = "Cryptographic Forum Research Group".toByteArray()
++
++    assertEquals("a8061dc1305136c6c22b8baf0c0127a9", Hex.toStringCondensed(Poly1305.mac(key, message)))
++  }
++
++  @Test
++  fun `rfc 8439 appendix a_3 vector 1`() {
++    assertEquals("00000000000000000000000000000000", Hex.toStringCondensed(Poly1305.mac(ByteArray(32), ByteArray(64))))
++  }
++
++  @Test
++  fun `rfc 8439 appendix a_3 vector 2`() {
++    val key = Hex.fromStringCondensed("0000000000000000000000000000000036e5f6b5c5e06070f0efca96227a863e")
++    val message = IETF_TEXT.toByteArray()
++
++    assertEquals("36e5f6b5c5e06070f0efca96227a863e", Hex.toStringCondensed(Poly1305.mac(key, message)))
++  }
++
++  @Test
++  fun `rfc 8439 appendix a_3 vector 3`() {
++    val key = Hex.fromStringCondensed("36e5f6b5c5e06070f0efca96227a863e00000000000000000000000000000000")
++    val message = IETF_TEXT.toByteArray()
++
++    assertEquals("f3477e7cd95417af89a6b8794c310cf0", Hex.toStringCondensed(Poly1305.mac(key, message)))
++  }
++
++  @Test
++  fun `rfc 8439 appendix a_3 vector 6 s overflows 2^128`() {
++    val key = Hex.fromStringCondensed("02000000000000000000000000000000ffffffffffffffffffffffffffffffff")
++    val message = Hex.fromStringCondensed("02000000000000000000000000000000")
++
++    assertEquals("03000000000000000000000000000000", Hex.toStringCondensed(Poly1305.mac(key, message)))
++  }
++
++  @Test
++  fun `rfc 8439 appendix a_3 vector 10 131-bit intermediate result`() {
++    val key = Hex.fromStringCondensed("0100000000000000040000000000000000000000000000000000000000000000")
++    val message = Hex.fromStringCondensed("e33594d7505e43b900000000000000003394d7505e4379cd01000000000000000000000000000000000000000000000001000000000000000000000000000000")
++
++    assertEquals("14000000000000005500000000000000", Hex.toStringCondensed(Poly1305.mac(key, message)))
++  }
++
++  companion object {
++    private const val IETF_TEXT = "Any submission to the IETF intended by the Contributor for publication as all or part of an IETF Internet-Draft or " +
++      "RFC and any statement made within the context of an IETF activity is considered an \"IETF Contribution\". Such statements include oral " +
++      "statements in IETF sessions, as well as written and electronic communications made at any time or place, which are addressed to"
++  }
++}
+diff --git a/lib/libsignal-service/src/main/protowire/SignalService.proto b/lib/libsignal-service/src/main/protowire/SignalService.proto
+index 21a3fe570d..cb370b4621 100644
+--- a/lib/libsignal-service/src/main/protowire/SignalService.proto
++++ b/lib/libsignal-service/src/main/protowire/SignalService.proto
+@@ -423,6 +423,12 @@ message DataMessage {
+     optional uint64 targetSentTimestamp = 2;
+   }
+ 
++  message OneTimePad {
++    optional uint64 offset = 1;
++    optional bytes ciphertext = 2;
++    optional bytes mac = 3;
++  }
++
+   optional string body = 1;
+   repeated AttachmentPointer attachments = 2;
+   reserved /*groupV1*/ 3;
+@@ -451,6 +457,7 @@ message DataMessage {
+   optional PinMessage pinMessage = 27;
+   optional UnpinMessage unpinMessage = 28;
+   optional AdminDelete adminDelete = 29;
++  optional OneTimePad oneTimePad = 1000;
+   // NEXT ID: 30
+ }
+ 
