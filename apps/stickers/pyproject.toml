@@ -13,7 +13,7 @@ authors = [{ name = "Tom Plant" }]
 dependencies = [
   "numpy==2.5.5",
   "opencv-python-headless==5.1.0.95",
-  "pillow==13.0.0",
+  "pillow==13.1.0",
   "anthropic==2.23.0",
   "pydantic==2.14.4",
   "fastapi==0.168.3",
