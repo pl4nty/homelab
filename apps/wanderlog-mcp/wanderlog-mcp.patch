@@ -1,0 +1,285 @@
+diff --git a/src/cache/trip-cache.ts b/src/cache/trip-cache.ts
+index 0eb6eac..d6c5cc6 100644
+--- a/src/cache/trip-cache.ts
++++ b/src/cache/trip-cache.ts
+@@ -4,9 +4,6 @@ import type { RestClient } from "../transport/rest.js";
+ import type { ShareDBClient, ShareDBPool } from "../transport/sharedb.js";
+ import type { Geo, TripPlan } from "../types.js";
+ 
+-const COLD_READ_TIMEOUT_MS = 5_000;
+-const TIMED_OUT = Symbol("timed out");
+-
+ export type CacheEntry = {
+   snapshot: TripPlan;
+   version: number;
+@@ -16,6 +13,14 @@ export type CacheEntry = {
+   closedListener: (code: number) => void;
+ };
+ 
++type TripWithGeos = { tripPlan: TripPlan; geos: Geo[] };
++
++type PendingSubscribe = {
++  /** The REST pre-check, which already holds a full copy of the trip. */
++  rest: Promise<TripWithGeos>;
++  entry: Promise<CacheEntry>;
++};
++
+ /**
+  * Live trip cache. On first access, validates the trip exists via REST
+  * (fast 404 path for bad keys), then subscribes via ShareDBPool for live
+@@ -27,7 +32,7 @@ export type CacheEntry = {
+  */
+ export class TripCache {
+   private readonly entries = new Map<string, CacheEntry>();
+-  private readonly subscribing = new Map<string, Promise<CacheEntry>>();
++  private readonly subscribing = new Map<string, PendingSubscribe>();
+ 
+   constructor(
+     private readonly rest: RestClient,
+@@ -40,33 +45,20 @@ export class TripCache {
+   }
+ 
+   /**
+-   * Read-only access that cannot hang on a slow cold subscribe. A warm entry is
++   * Read-only access that does not wait for the WebSocket. A warm entry is
+    * served from the cache, which `submitOp` keeps current, so reads see our own
+-   * writes. A cold trip waits up to `timeoutMs` for the subscribe, then falls
+-   * back to a REST read while the subscribe keeps running to warm the cache.
++   * writes. A cold trip is served from the REST pre-check, which already returns
++   * the whole trip, while the subscribe carries on and warms the cache.
+    */
+-  async read(tripKey: string, timeoutMs = COLD_READ_TIMEOUT_MS): Promise<TripPlan> {
++  async read(tripKey: string): Promise<TripPlan> {
+     const warm = this.entries.get(tripKey);
+     if (warm?.client.isSubscribed) return warm.snapshot;
+ 
+-    const subscribe = this.ensureEntry(tripKey);
+-    let timer: NodeJS.Timeout | undefined;
+-    const timedOut = new Promise<typeof TIMED_OUT>((resolve) => {
+-      timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs);
+-    });
+-    try {
+-      const winner = await Promise.race([subscribe, timedOut]);
+-      if (winner !== TIMED_OUT) return winner.snapshot;
+-    } finally {
+-      clearTimeout(timer);
+-    }
+-
+-    // Auth and not-found errors would have rejected `subscribe` before the
+-    // timeout, so a late rejection here is a transport problem worth a log line.
+-    subscribe.catch((err: Error) => {
++    const { rest, entry } = this.startSubscribe(tripKey);
++    entry.catch((err: Error) => {
+       console.error(`[wanderdog] background subscribe for a trip failed: ${err.message}`);
+     });
+-    return this.rest.getTrip(tripKey);
++    return (await rest).tripPlan;
+   }
+ 
+   async getEntry(tripKey: string): Promise<CacheEntry> {
+@@ -75,29 +67,34 @@ export class TripCache {
+ 
+   private async ensureEntry(tripKey: string): Promise<CacheEntry> {
+     const existing = this.entries.get(tripKey);
+-    if (existing) {
+-      if (existing.client.isSubscribed) return existing;
+-      this.deleteEntry(tripKey);
+-    }
++    if (existing?.client.isSubscribed) return existing;
++    return this.startSubscribe(tripKey).entry;
++  }
+ 
++  /** Starts, or joins, the one subscribe in flight for a trip that is not warm. */
++  private startSubscribe(tripKey: string): PendingSubscribe {
+     const pending = this.subscribing.get(tripKey);
+     if (pending) return pending;
+ 
+-    const promise = this.subscribeAndCache(tripKey);
+-    this.subscribing.set(tripKey, promise);
+-    try {
+-      return await promise;
+-    } finally {
+-      this.subscribing.delete(tripKey);
+-    }
+-  }
+-
+-  private async subscribeAndCache(tripKey: string): Promise<CacheEntry> {
++    this.deleteEntry(tripKey);
+     // REST pre-check: fails fast with 404 → WanderlogNotFoundError.
+     // Without this, a bogus trip key hangs on the WS subscribe timeout.
+     // The response also gives us the trip's associated geos, which the
+     // WebSocket snapshot doesn't include — we store them for search biasing.
+-    const { geos } = await this.rest.getTripWithResources(tripKey);
++    const rest = this.rest.getTripWithResources(tripKey);
++    const entry = this.subscribeAndCache(tripKey, rest).finally(() => {
++      this.subscribing.delete(tripKey);
++    });
++    const started = { rest, entry };
++    this.subscribing.set(tripKey, started);
++    return started;
++  }
++
++  private async subscribeAndCache(
++    tripKey: string,
++    rest: Promise<TripWithGeos>,
++  ): Promise<CacheEntry> {
++    const { geos } = await rest;
+ 
+     const client = this.pool.get(tripKey);
+     try {
+diff --git a/src/formatters/trip-summary.ts b/src/formatters/trip-summary.ts
+index a125563..7b4a28f 100644
+--- a/src/formatters/trip-summary.ts
++++ b/src/formatters/trip-summary.ts
+@@ -142,11 +142,46 @@ function formatTripHeader(trip: TripPlan, format: ResponseFormat): string {
+ function formatDay(trip: TripPlan, section: Section, format: ResponseFormat): string {
+   const label = formatDayLabel(section);
+   const header = `${trip.title} — ${label}`;
+-  if (section.blocks.length === 0) {
+-    return `${header}\n(no plans for this day yet)`;
++  const planned = section.blocks.map((b) => formatBlockLine(b, format)).filter(Boolean) as string[];
++  const parts = [
++    header,
++    planned.length > 0 ? planned.map((l) => `• ${l}`).join("\n") : "(no plans for this day yet)",
++  ];
++
++  // Flights, transit, car rentals and hotels live in their own trip-wide
++  // sections, so a day view has to pull in the ones dated on that day.
++  const booked = trip.itinerary.sections
++    .filter((s) => s.mode !== "dayPlan")
++    .flatMap((s) => s.blocks ?? [])
++    .filter((b) => section.date && isBookedOn(b, section.date))
++    .map((b) => formatBlockLine(b, format))
++    .filter(Boolean) as string[];
++  if (booked.length > 0) {
++    parts.push("Bookings on this day:", booked.map((l) => `• ${l}`).join("\n"));
++  }
++  return parts.join("\n");
++}
++
++function isBookedOn(block: Block, date: string): boolean {
++  switch (block.type) {
++    case "flight":
++    case "train":
++    case "ferry":
++    case "bus": {
++      const b = block as FlightBlock | TransitBlock;
++      return b.depart?.date === date || b.arrive?.date === date;
++    }
++    case "rentalCar": {
++      const b = block as RentalCarBlock;
++      return b.pickUp?.date === date || b.dropOff?.date === date;
++    }
++    case "place": {
++      const hotel = (block as PlaceBlock).hotel;
++      return !!hotel?.checkIn && hotel.checkIn <= date && date <= (hotel.checkOut ?? hotel.checkIn);
++    }
++    default:
++      return false;
+   }
+-  const lines = section.blocks.map((b) => formatBlockLine(b, format)).filter(Boolean) as string[];
+-  return `${header}\n${lines.map((l) => `• ${l}`).join("\n")}`;
+ }
+ 
+ /**
+diff --git a/tests/unit/formatters.test.ts b/tests/unit/formatters.test.ts
+index 264f033..f908d5c 100644
+--- a/tests/unit/formatters.test.ts
++++ b/tests/unit/formatters.test.ts
+@@ -90,6 +90,36 @@ describe("formatTrip", () => {
+     expect(out).not.toContain("Queenstown Gardens");
+   });
+ 
++  it("day filter includes bookings from the trip-wide sections dated on that day", () => {
++    const day = resolveDay(queenstownTrip, "day 3");
++    const booking = (date: string, carrier: string) => ({
++      id: 1,
++      type: "train",
++      carrier,
++      depart: { date, time: "10:00", place: { name: "A" } },
++      arrive: { date, time: "11:00", place: { name: "B" } },
++    });
++    const trip = {
++      ...queenstownTrip,
++      itinerary: {
++        ...queenstownTrip.itinerary,
++        sections: [
++          ...queenstownTrip.itinerary.sections,
++          {
++            id: 99,
++            type: "transit",
++            mode: "placeList",
++            blocks: [booking(day.date!, "SameDay"), booking("1999-01-01", "OtherDay")],
++          },
++        ],
++      },
++    } as unknown as typeof queenstownTrip;
++    const out = formatTrip(trip, "concise", day);
++    expect(out).toContain("Bookings on this day:");
++    expect(out).toContain("SameDay");
++    expect(out).not.toContain("OtherDay");
++  });
++
+   it("day filter on empty day shows friendly placeholder", () => {
+     const day = resolveDay(queenstownTrip, "day 3");
+     const out = formatTrip(queenstownTrip, "concise", day);
+diff --git a/tests/unit/trip-cache.test.ts b/tests/unit/trip-cache.test.ts
+index 9fce05c..ba444d2 100644
+--- a/tests/unit/trip-cache.test.ts
++++ b/tests/unit/trip-cache.test.ts
+@@ -270,8 +270,7 @@ describe("TripCache.read", () => {
+   function makeSlowCache(subscribe: () => Promise<unknown>) {
+     const restTrip = { title: "rest snapshot", itinerary: { sections: [] } };
+     const rest = {
+-      getTripWithResources: async () => ({ geos: [] }),
+-      getTrip: async () => restTrip,
++      getTripWithResources: async () => ({ tripPlan: restTrip, geos: [] }),
+     } as unknown as RestClient;
+     const pool = new FakeShareDBPool();
+     pool.get("tripA").subscribe = subscribe as never;
+@@ -289,19 +288,37 @@ describe("TripCache.read", () => {
+     expect(getTripCalls()).toBe(before);
+   });
+ 
+-  it("falls back to REST when the cold subscribe outlasts the timeout", async () => {
++  it("serves a cold read from the REST pre-check without waiting for the subscribe", async () => {
+     const { cache, restTrip } = makeSlowCache(() => new Promise(() => {}));
+ 
+-    const trip = await cache.read("tripA", 10);
+-
+-    expect(trip).toBe(restTrip);
++    expect(await cache.read("tripA")).toBe(restTrip);
+   });
+ 
+-  it("propagates a subscribe failure that beats the timeout", async () => {
+-    const { cache } = makeSlowCache(async () => {
+-      throw new Error("auth expired");
++  it("still serves the trip when the background subscribe fails", async () => {
++    const { cache, restTrip } = makeSlowCache(async () => {
++      throw new Error("socket closed");
+     });
+ 
+-    await expect(cache.read("tripA", 1000)).rejects.toThrow("auth expired");
++    expect(await cache.read("tripA")).toBe(restTrip);
++  });
++
++  it("warms the cache after a cold read", async () => {
++    const { cache, pool } = makeCache();
++    await cache.read("tripA");
++
++    expect((await cache.get("tripA")).title).toBe("tripA snapshot 1");
++    expect((await cache.read("tripA")).title).toBe("tripA snapshot 1");
++    expect(pool.created.get("tripA")).toHaveLength(1);
++  });
++
++  it("propagates a REST failure", async () => {
++    const rest = {
++      getTripWithResources: async () => {
++        throw new Error("auth expired");
++      },
++    } as unknown as RestClient;
++    const cache = new TripCache(rest, new FakeShareDBPool() as unknown as ShareDBPool);
++
++    await expect(cache.read("tripA")).rejects.toThrow("auth expired");
+   });
+ });
