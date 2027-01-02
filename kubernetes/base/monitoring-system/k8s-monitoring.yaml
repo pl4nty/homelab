@@ -148,12 +148,9 @@ spec:
             - leader_election_master_status
             - scheduler_pending_pods
             - scheduler_schedule_attempts_total
+      # the CoreDNS chart's ServiceMonitor scrapes it, see ../../cluster-1/system/coredns.yaml
       kubeDNS:
-        metricsTuning:
-          includeMetrics:
-            - coredns_dns_responses_total
-            - coredns_forward_healthcheck_broken_total
-            - coredns_panics_total
+        enabled: false
       # Talos kube-proxy serves metrics on localhost only
       kubeProxy:
         enabled: false
