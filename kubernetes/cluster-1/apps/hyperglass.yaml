@@ -32,21 +32,13 @@ spec:
           securityContext:
             fsGroup: 2000
             fsGroupChangePolicy: OnRootMismatch
-          # the frontend build fetches from registry.yarnpkg.com on every start. musl gives up at the first
-          # SERVFAIL in the search list, and Oracle nodes searched talos.oraclevcn.com, which CoreDNS answers
-          # SERVFAIL, so it crash-looped. it only resolves external names, so skip the search list
-          dnsConfig:
-            options:
-              - name: ndots
-                value: "1"
         containers:
           main:
             image:
-              # no arm64
-              # repository: ghcr.io/m0nsterrr/hyperglass
-              # tag: v2.0.4
-              repository: quay.io/timrabl/hyperglass
-              tag: 1.0.4-1.0.233@sha256:ebdcfdebf03f94c80675e10c72dde982d46015f9a6de5efa15b89fcca60667da
+              repository: ghcr.io/pl4nty/hyperglass
+              tag: ${APP_IMAGE_TAG:=}
+            env:
+              HYPERGLASS_REDIS_HOST: localhost
             probes:
               liveness:
                 enabled: true
@@ -55,9 +47,8 @@ spec:
               startup:
                 enabled: true
                 spec:
-                  initialDelaySeconds: 300
-                  # builds its frontend on first start, which takes over 5 minutes on the NUC
-                  failureThreshold: 60
+                  # builds its frontend on first start, which takes a few minutes on a slow node
+                  failureThreshold: 120
             resources:
               requests:
                 cpu: 10m
@@ -82,55 +73,53 @@ spec:
     configMaps:
       config:
         data:
-          hyperglass.yaml: |
-            cache:
-              host: localhost
-            listen_address: 0.0.0.0
-          commands.yaml: |
-            linux:
-              ipv4_default:
-                bgp_aspath: echo "unsupported"
-                bgp_community: echo "unsupported"
-                bgp_route: ip route get {target}
-                ping: ping -c 5 {target}
-                traceroute: traceroute -w 2 -q 1 -m 20 {target}
-              ipv6_default:
-                bgp_aspath: echo "unsupported"
-                bgp_community: echo "unsupported"
-                bgp_route: ip route get {target}
-                ping: ping6 -c 5 {target}
-                traceroute: traceroute6 -w 2 -q 1 -m 20 {target}
-              ipv4_vpn:
-                bgp_aspath: echo "unsupported"
-                bgp_community: echo "unsupported"
-                bgp_route: ip route get {target}
-                ping: ping -c 5 {target}
-                traceroute: traceroute -w 2 -q 1 -m 20 {target}
-              ipv6_vpn:
-                bgp_aspath: echo "unsupported"
-                bgp_community: echo "unsupported"
-                bgp_route: ip route get {target}
-                ping: ping6 -c 5 {target}
-                traceroute: traceroute6 -w 2 -q 1 -m 20 {target}
           devices.yaml: |
-            routers:
+            devices:
             - name: Oracle Cloud, Aus East
-              network:
-                name: oracle-aue
-                display_name: oracle-aue
-              nos: linux
               address: localhost
               port: 2222
+              platform: linux
               credential:
                 username: ubuntu
                 password: ubuntu
-              vrfs:
-              - name: global
-                default: true
-                ipv4:
-                  source_address: 192.0.2.1
-                ipv6:
-                  source_address: 2001:db8::1
+              directives:
+              - ping
+              - traceroute
+              - ip-route
+          directives.yaml: |
+            ping:
+              name: Ping
+              rules:
+              - condition: 0.0.0.0/0
+                ge: 32
+                command: ping -4 -c 5 {target}
+              - condition: ::/0
+                ge: 128
+                command: ping -6 -c 5 {target}
+              field:
+                description: IP address
+            traceroute:
+              name: Traceroute
+              rules:
+              - condition: 0.0.0.0/0
+                ge: 32
+                command: traceroute -4 -w 2 -q 1 -m 20 {target}
+              - condition: ::/0
+                ge: 128
+                command: traceroute -6 -w 2 -q 1 -m 20 {target}
+              field:
+                description: IP address
+            ip-route:
+              name: IP Route
+              rules:
+              - condition: 0.0.0.0/0
+                ge: 32
+                command: ip route get {target}
+              - condition: ::/0
+                ge: 128
+                command: ip route get {target}
+              field:
+                description: IP address
     service:
       main:
         controller: main
@@ -138,36 +127,22 @@ spec:
           http:
             port: 8001
     persistence:
-      # static:
-      #   type: emptyDir
-      #   advancedMounts:
-      #     main:
-      #       main:
-      #         - path: /opt/hyperglass/hyperglass/static
-      config-hyperglass:
-        type: configMap
-        name: "{{ .Release.Name }}"
-        advancedMounts:
-          main:
-            main:
-              - path: /opt/hyperglass/hyperglass/hyperglass.yaml
-                subPath: hyperglass.yaml
-      config-commands:
-        type: configMap
-        name: "{{ .Release.Name }}"
-        advancedMounts:
-          main:
-            main:
-              - path: /opt/hyperglass/hyperglass/commands.yaml
-                subPath: commands.yaml
       config-devices:
         type: configMap
         name: "{{ .Release.Name }}"
         advancedMounts:
           main:
             main:
-              - path: /opt/hyperglass/hyperglass/devices.yaml
+              - path: /etc/hyperglass/devices.yaml
                 subPath: devices.yaml
+      config-directives:
+        type: configMap
+        name: "{{ .Release.Name }}"
+        advancedMounts:
+          main:
+            main:
+              - path: /etc/hyperglass/directives.yaml
+                subPath: directives.yaml
     route:
       main:
         parentRefs:
